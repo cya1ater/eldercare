@@ -1,0 +1,58 @@
+# Dependencies and generated output
+node_modules/
+oh_modules/
+build/
+.hvigor/
+.cache/
+.cxx/
+.preview/
+.appanalyzer/
+
+# Local IDE and agent configuration
+.idea/
+.vscode/
+.clangd
+.review-backup-path
+local.properties
+/deveco.json
+.DS_Store
+Thumbs.db
+
+# Credentials and signing material
+.env
+.env.*
+!.env.example
+*.credentials.json
+cloud_config.json
+*.p12
+*.pfx
+*.cer
+*.p7b
+*.pem
+*.key
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+
+# Local data, logs, screenshots and temporary verification
+/backend/data/
+/.ui-verify/
+/.verify-tmp/
+/verification-artifacts/
+/wifi-troubleshooting/
+*.log
+*.pid
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+
+# Local upload review reports
+/.upload-local/
+
+# Screenshot references can include personal details
+/design-demos/*-shot*.png
+/design-demos/*-check.png
+/design-demos/refs/

@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "独居老人居家安全监测系统主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "独居老人居家安全实时监测与预警"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "独居老人居家安全监测"
+    }
+  ]
+}

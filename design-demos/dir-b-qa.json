@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "764a1358-9c83-408f-b300-54cac313e482",
+    "createdAt": "2026-11-09T09:59:31.231Z"
+  },
+  "inputs": {
+    "image": {
+      "path": "design-demos/dir-b-shot.png",
+      "sha256": "27cce953bde0513300abe8cbb52a3a399abd30207a66a50f6c167380136be24f"
+    },
+    "requirements": {
+      "text": "这是 HarmonyOS 独居老人安全监测 App 的设计方向 B「安心指数」展示板截图（1680x1050）。请走查以下重点：1) 五台手机是否全部完整渲染、无内容截断/空白屏/错位；2) HarmonyOS 官方深色模式对比度：正文白 #FFFFFF、辅助 #A9FFFFFF、弱化 #66FFFFFF 是否清晰可辨；3) 首页大号「92」安心指数环 + 四条贡献因子（活动/环境/设备/睡眠）是否清楚渲染；4) 背板巨型指数环特写是否衬于右侧手机之后、层次是否清晰；5) 构图是否非均分、五机错落、间距节奏是否舒服；6) 文字是否有重叠、拉伸、挤压、溢出；7) 整体是否达到可交付的视觉质量。请指出任何缺陷及其严重程度（high/medium/low）。",
+      "sha256": "0b433c6a9f75c13b84f6411f9f0e6591cab997076567a8b9c0d865c151333d05"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1700,
+      "height": 1050
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "页面标题",
+        "visual_evidence": "左上角显示“独居老人居家安全监测系统”的大号白色文字。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "用于展示页面或模块的主标题，支持字体大小和颜色自定义。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "手机容器/设备外壳",
+        "visual_evidence": "五个模拟手机外形的黑色圆角矩形边框，包裹着内部界面内容。",
+        "component_candidates": [
+          {
+            "name": "Stack",
+            "confidence": 0.9,
+            "reason": "用于构建手机外壳的视觉层级，内部叠加屏幕内容，外部设置圆角和边框样式。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "如果外壳是预设的素材图片，则使用Image组件展示。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "安心指数环形图",
+        "visual_evidence": "左侧第一个手机屏幕中央显示的蓝色圆环，中间包含数字“92”。",
+        "component_candidates": [
+          {
+            "name": "Progress",
+            "confidence": 0.9,
+            "reason": "ArkUI 的 Progress 组件支持 type 为 Ring 的环形进度条展示，适合显示百分比或指数。"
+          },
+          {
+            "name": "Canvas",
+            "confidence": 0.8,
+            "reason": "如果需要高度自定义的渐变、光晕或特殊动画效果，Canvas 是更底层的选择。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "底部导航栏",
+        "visual_evidence": "每个手机屏幕底部排列的图标和文字（首页、预警、社区、统计、设备、我的）。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.95,
+            "reason": "ArkUI 中实现底部多页面切换的标准组件，包含 TabBar 和 TabContent。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "列表项/卡片",
+        "visual_evidence": "中间手机屏幕中显示的“预警”列表，包含标题、时间、地点和状态标签的条目。",
+        "component_candidates": [
+          {
+            "name": "ListItem",
+            "confidence": 0.9,
+            "reason": "用于构建列表中的单个条目，通常嵌套在 List 或 Scroll 组件中。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.85,
+            "reason": "列表项内部通常使用 Row 进行水平布局，排列图标、文本和状态指示器。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "登录表单",
+        "visual_evidence": "最右侧手机屏幕显示的“请输入手机号”、“密码”输入框及“登录”按钮。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.95,
+            "reason": "用于接收用户输入的手机号和密码文本。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "用于触发登录操作的蓝色矩形按钮。"
+          }
+        ]
+      },
+      {
+        "id": "component-7",
+        "name": "状态指示器/标签",
+        "visual_evidence": "列表中出现的绿色“正常”、“在线”或橙色“一台离线”的小标签。",
+        "component_candidates": [
+          {
+            "name": "Badge",
+            "confidence": 0.85,
+            "reason": "虽然 Badge 通常指红点，但自定义样式的 Badge 或 Text 组件常用于显示此类状态标签。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "简单的文本组件，配合背景色和圆角样式即可实现标签效果。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "整体界面采用深色模式（Dark Mode），背景为深灰/黑色，文字主要为白色或浅灰色，符合 HarmonyOS 深色设计规范。",
+      "布局呈现非对称的错落排列，五个手机界面大小不一，形成视觉上的层次感和节奏感。",
+      "视觉焦点集中在左侧的大号“安心指数”和中间的统计数据上。"
+    ],
+    "uncertainties": [
+      "无法确定手机外壳是纯代码绘制的圆角矩形还是引用的外部图片资源。",
+      "部分复杂的图表（如柱状图）具体是使用 Chart 组件还是 Canvas 自定义绘制无法从静态图完全确认。"
+    ]
+  }
+}

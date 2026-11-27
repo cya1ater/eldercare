@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>方向 A · 温柔非评判 — 独居老人居家安全监测系统</title>
+<script src="vendor/react.development.js"></script>
+<script src="vendor/react-dom.development.js"></script>
+<script src="vendor/babel.min.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: #F5F2EC; }
+  * { box-sizing: border-box; }
+  ::-webkit-scrollbar { display: none; }
+  input { outline: none; border: none; background: transparent; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+/* ============ 方向 A 令牌 · 晨光粉彩 ============ */
+const A = {
+  bg: '#F5F2EC', surface: '#FFFFFF', surfaceWarm: '#FFFDF9',
+  ink: '#2B3A38', secondary: '#7A8A87', tertiary: '#A8B5B2',
+  brand: '#5FA8A0', brandDeep: '#3E7D77',
+  brandTint: '#E8F2EE',
+  warmTint: '#FAE9DC', warmText: '#C07A4A',
+  danger: '#E84026',
+  line: '#EDE7DC',
+  roleBlue: '#3B6FA8', roleBlueTint: '#DCE9F5',
+  font: '"HarmonyOS Sans SC", "HarmonyOS Sans", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif',
+  shadow: '0 8px 24px rgba(43,58,56,0.07)',
+};
+const LEVEL_META_A = {
+  EMERGENCY: { label: '紧急', color: '#E84026' },
+  HIGH: { label: '高危', color: '#E07B4F' },
+  MEDIUM: { label: '中危', color: '#D9A05B' },
+  LOW: { label: '低危', color: '#A8B5B2' },
+};
+const STATUS_LABEL_A = { PENDING: '未确认', CONFIRMED: '已确认', HANDLED: '已处置' };
+
+/* ============ 数据（content-pack，三方向一致） ============ */
+const ALERTS_A = [
+  { id: 1, time: '今天 06:31', title: '客厅长时间无活动', level: 'MEDIUM', status: 'PENDING',
+    place: '客厅 · 人体传感器',
+    detail: '人体传感器连续 90 分钟未检测到活动。老人通常 6 点前起床，建议电话确认。',
+    push: '已实时推送至 3 位紧急联系人手机（李明 已送达 / 王建国 发送中 / 社区网格员 已送达）',
+    result: '', handler: '' },
+  { id: 2, time: '昨天 23:02', title: '入户门夜间异常开启', level: 'HIGH', status: 'HANDLED',
+    place: '入户门 · 门窗磁感应',
+    detail: '23:02 入户门磁感应到开启并持续 4 分钟未关闭。',
+    push: '已实时推送至 3 位紧急联系人手机（李明 已送达 / 王建国 已送达 / 社区网格员 已送达）',
+    result: '已电话联系老人，一切正常（去门口取快递）', handler: '李明' },
+  { id: 3, time: '11 月 4 日 15:20', title: '紧急求助按钮触发', level: 'EMERGENCY', status: 'HANDLED',
+    place: '床头 · 紧急求助按钮',
+    detail: '床头 SOS 按钮被按下，声光报警已联动。',
+    push: '已实时推送至 3 位紧急联系人手机（李明 已送达 / 王建国 已送达 / 社区网格员 已送达）',
+    result: '已联系社区网格员上门查看', handler: '社区网格员' },
+  { id: 4, time: '11 月 3 日 08:40', title: '厨房温度偏高', level: 'LOW', status: 'HANDLED',
+    place: '厨房 · 温湿度监测',
+    detail: '厨房温度 33.2℃，超过 32℃ 阈值。',
+    push: '已实时推送至 3 位紧急联系人手机（李明 已送达 / 王建国 已送达 / 社区网格员 已送达）',
+    result: '已电话联系老人，一切正常（误报）', handler: '李明' },
+];
+const DEVICES_A = [
+  { name: '红外人体感应', loc: '客厅', live: '人体活动 检测到', on: true },
+  { name: '红外人体感应', loc: '卧室', live: '人体活动 未检测到', on: true },
+  { name: '门窗磁感应', loc: '入户门', live: '门 已关闭', on: true },
+  { name: '门窗磁感应', loc: '阳台窗', live: '等待上报', on: false, battery: 12 },
+  { name: '温湿度监测', loc: '客厅', live: '温度 24.5℃ 湿度 46%', on: true },
+  { name: '紧急求助按钮', loc: '床头', live: 'SOS 正常', on: true, battery: 68 },
+  { name: '烟雾监测', loc: '厨房', live: '烟雾 正常', on: true },
+  { name: '燃气监测', loc: '厨房', live: '燃气 正常', on: true },
+];
+const CONTACTS_A = [
+  { name: '王建国', relation: '老伴', phone: '139****5678', on: true },
+  { name: '李明', relation: '女儿', phone: '138****2096', on: true },
+  { name: '社区网格员', relation: '', phone: '137****8845', on: false },
+];
+const POSTS_A = [
+  { cat: '经验分享', name: '张婶', role: '邻居', time: '今天 08:20',
+    title: '王阿姨家的阳台菜园又丰收了，独居也能把日子过成花',
+    body: '楼上的王阿姨在阳台种了小葱和辣椒，每天浇水成了她的固定活动，身子骨也硬朗了。独居的日子，有点盼头最重要。',
+    like: 23, comment: 6 },
+  { cat: '社区公告', name: '社区网格员小刘', role: '', time: '昨天 16:40',
+    title: '本周四上午社区活动中心有免费体检，欢迎叔叔阿姨们来',
+    body: '周四上午 9 点到 11 点，社区卫生服务中心的医生到场，量血压、测血糖都免费，记得空腹来。',
+    like: 15, comment: 2 },
+];
+const CHART_A = [0, 0, 0, 0, 0, 1, 4, 6, 5, 2];
+const PEAK_A = 7;
+
+/* ============ 手机外壳（暖白柔光版） ============ */
+const frameA = {
+  shell: {
+    display: 'inline-block', padding: 10, background: '#FFFDF9',
+    border: '1px solid #EDE4D4', borderRadius: 56,
+    boxShadow: '0 18px 44px rgba(150,120,80,0.13)',
+  },
+  screen: { position: 'relative', width: 390, height: 844, borderRadius: 46, overflow: 'hidden', background: A.bg },
+  status: {
+    position: 'absolute', top: 0, left: 0, right: 0, height: 56, display: 'flex',
+    alignItems: 'center', justifyContent: 'space-between', padding: '6px 26px 0 26px',
+    fontSize: 15, fontWeight: 600, color: 'rgba(0,0,0,0.82)', fontFamily: A.font, zIndex: 70, pointerEvents: 'none',
+  },
+  statusRight: { display: 'flex', alignItems: 'center', gap: 7 },
+  sigIcon: { display: 'flex', alignItems: 'flex-end', gap: 2, height: 11 },
+  sigBar: { width: 3, background: 'currentColor', borderRadius: 1 },
+  battIcon: { width: 25, height: 12, border: '1.4px solid currentColor', borderRadius: 3, padding: 1.4, position: 'relative', opacity: 0.9 },
+  battCap: { position: 'absolute', top: 3, right: -3.4, width: 2, height: 5.6, background: 'currentColor', borderRadius: '0 1px 1px 0', opacity: 0.9 },
+  punch: {
+    position: 'absolute', top: 18, left: '50%', transform: 'translateX(-50%)',
+    width: 15, height: 15, background: '#05070a', borderRadius: '50%',
+    boxShadow: 'inset 0 0 2px rgba(120,160,255,0.55), 0 0 0 1.5px rgba(0,0,0,0.35)', zIndex: 80,
+  },
+  indicator: {
+    position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)',
+    width: 132, height: 5, background: 'rgba(0,0,0,0.26)', borderRadius: 999, zIndex: 90, pointerEvents: 'none',
+  },
+};
+
+function PhoneShellA({ children }) {
+  return (
+    <div style={frameA.shell}>
+      <div style={frameA.screen}>
+        <div style={frameA.status}>
+          <span>09:58</span>
+          <div style={frameA.statusRight}>
+            <div style={frameA.sigIcon}>
+              <div style={{ ...frameA.sigBar, height: 4 }} />
+              <div style={{ ...frameA.sigBar, height: 6 }} />
+              <div style={{ ...frameA.sigBar, height: 8.5 }} />
+              <div style={{ ...frameA.sigBar, height: 11 }} />
+            </div>
+            <svg width="15" height="11" viewBox="0 0 16 12" fill="none">
+              <path d="M8 11.5a1 1 0 100-2 1 1 0 000 2z" fill="currentColor" />
+              <path d="M3 7.5a7 7 0 0110 0" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+              <path d="M1 4.5a11 11 0 0114 0" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" opacity="0.7" />
+            </svg>
+            <span style={{ fontSize: 12.5, fontWeight: 500 }}>86</span>
+            <div style={frameA.battIcon}>
+              <div style={{ width: '86%', height: '100%', background: 'currentColor', borderRadius: 1, opacity: 0.95 }} />
+              <div style={frameA.battCap} />
+            </div>
+          </div>
+        </div>
+        <div style={frameA.punch} />
+        {children}
+        <div style={frameA.indicator} />
+      </div>
+    </div>
+  );
+}
+
+/* ============ 图标 ============ */
+function IcA({ d, size = 22, color = A.tertiary, sw = 1.6 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ display: 'block' }}>
+      <path d={d} stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+const ICONS_A = {
+  home: 'M4 11.5 L12 4.5 L20 11.5 M6.5 10.2 V19 H17.5 V10.2 M10 19 V14 H14 V19',
+  bell: 'M12 4 C9 4 7 6.2 7 9.2 V13 L5.5 15.8 H18.5 L17 13 V9.2 C17 6.2 15 4 12 4 Z M10.2 18.6 A1.9 1.9 0 0 0 13.8 18.6',
+  people: 'M8.5 11.5 A2.6 2.6 0 1 0 8.5 6.3 A2.6 2.6 0 0 0 8.5 11.5 Z M3.6 19 C3.6 15.9 5.8 13.9 8.5 13.9 C11.2 13.9 13.4 15.9 13.4 19 M15.8 11.3 A2.4 2.4 0 1 0 15.8 6.7 M16.4 13.9 C18.8 14.2 20.4 16.1 20.4 19',
+  chart: 'M5 19.5 V13 M10 19.5 V7.5 M15 19.5 V10.5 M20 19.5 V4.5 M3.6 19.5 H21',
+  chip: 'M8.2 8.2 H15.8 V15.8 H8.2 Z M6 10.5 H3.8 M6 13.5 H3.8 M20.2 10.5 H18 M20.2 13.5 H18 M10.5 6 V3.8 M13.5 6 V3.8 M10.5 20.2 V18 M13.5 20.2 V18 M6 6 H18 V18 H6 Z',
+  user: 'M12 11.6 A3.1 3.1 0 1 0 12 5.4 A3.1 3.1 0 0 0 12 11.6 Z M5.4 19.6 C5.4 16 8.3 13.7 12 13.7 C15.7 13.7 18.6 16 18.6 19.6',
+};
+
+/* ============ 通用小件 ============ */
+const cardA = { background: A.surface, borderRadius: 24, boxShadow: A.shadow, padding: 16 };
+const pillA = { display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 11px', fontSize: 14, fontFamily: A.font };
+
+function DotA({ color, size = 8 }) {
+  return <span style={{ display: 'inline-block', width: size, height: size, borderRadius: '50%', background: color }} />;
+}
+function CardA({ children, style }) {
+  return <div style={{ ...cardA, ...style }}>{children}</div>;
+}
+
+/* ============ 底部页签 ============ */
+function TabBarA({ active, pending, onChange }) {
+  const tabs = [
+    { key: 'home', label: '首页', icon: 'home' },
+    { key: 'alert', label: '预警', icon: 'bell' },
+    { key: 'community', label: '社区', icon: 'people' },
+    { key: 'stats', label: '统计', icon: 'chart' },
+    { key: 'device', label: '设备', icon: 'chip' },
+    { key: 'mine', label: '我的', icon: 'user' },
+  ];
+  return (
+    <div style={{
+      position: 'absolute', bottom: 20, left: 16, right: 16, zIndex: 50,
+      background: 'linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(255,253,249,0.78) 100%)',
+      backdropFilter: 'blur(32px) saturate(1.6) brightness(1.05)',
+      WebkitBackdropFilter: 'blur(32px) saturate(1.6) brightness(1.05)',
+      borderRadius: 999,
+      border: '1px solid rgba(255,255,255,0.65)',
+      boxShadow: '0 12px 32px rgba(43,58,56,0.14), inset 0 1px 0 rgba(255,255,255,0.6)',
+      paddingTop: 8, paddingBottom: 10, display: 'flex', fontFamily: A.font,
+    }}>
+      {tabs.map((t) => {
+        const isActive = active === t.key;
+        const color = isActive ? A.brandDeep : A.tertiary;
+        return (
+          <button key={t.key} data-tab={t.key} onClick={() => onChange(t.key)}
+            style={{ flex: 1, background: 'none', border: 'none', padding: 0, cursor: 'pointer', position: 'relative' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 3, position: 'relative' }}>
+              <IcA d={ICONS_A[t.icon]} color={color} />
+              {t.key === 'alert' && pending > 0 && (
+                <span style={{
+                  position: 'absolute', top: -3, left: '50%', marginLeft: 5,
+                  minWidth: 15, height: 15, borderRadius: 999, background: '#E07B4F',
+                  color: '#fff', fontSize: 11, lineHeight: '15px', textAlign: 'center', padding: '0 3px',
+                }}>{pending}</span>
+              )}
+            </div>
+            <div style={{ fontSize: 12, color, textAlign: 'center', fontWeight: isActive ? 500 : 400 }}>{t.label}</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ============ 活动路径（Gentler Streak 式圆头路径） ============ */
+function ActivityPathA() {
+  const W = 310, H = 96, baseY = 78, amp = 58;
+  const maxV = Math.max.apply(null, CHART_A);
+  const pts = CHART_A.map((v, i) => [i * (W / 9), baseY - (v / maxV) * amp]);
+  let d = `M ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const p0 = pts[i - 1], p1 = pts[i];
+    const mx = (p0[0] + p1[0]) / 2;
+    d += ` C ${mx} ${p0[1]}, ${mx} ${p1[1]}, ${p1[0]} ${p1[1]}`;
+  }
+  return (
+    <div style={{ marginTop: 10 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', display: 'block' }}>
+        <line x1="0" y1={baseY} x2={W} y2={baseY} stroke={A.line} strokeWidth="1.5" strokeLinecap="round" />
+        <path d={d} fill="none" stroke={A.brand} strokeWidth="3" strokeLinecap="round" />
+        {pts.map((p, i) => (CHART_A[i] > 0 ? (
+          <circle key={i} cx={p[0]} cy={p[1]} r={i === PEAK_A ? 5 : 3.6}
+            fill={i === PEAK_A ? A.brand : '#FFFFFF'} stroke={A.brand} strokeWidth="2.2" />
+        ) : null))}
+        <text x={pts[PEAK_A][0]} y={pts[PEAK_A][1] - 12} textAnchor="middle"
+          fontSize="11.5" fill={A.brandDeep} fontFamily={A.font} fontWeight="500">最活跃</text>
+      </svg>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 14, color: A.tertiary, fontFamily: A.font }}>
+        <span>0时</span><span>3时</span><span>6时</span><span>9时</span>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 圆头柱图（统计页用） ============ */
+function BarsA({ compact }) {
+  const maxV = Math.max.apply(null, CHART_A);
+  const h = compact ? 68 : 86;
+  return (
+    <div style={{ fontFamily: A.font }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: h }}>
+        {CHART_A.map((v, i) => {
+          const isPeak = i === PEAK_A;
+          const isNow = i === CHART_A.length - 1;
+          const bh = v === 0 ? 4 : Math.max(8, (v / maxV) * h);
+          return (
+            <div key={i} style={{ flex: 1, textAlign: 'center' }}>
+              <div style={{ fontSize: 14, color: A.brandDeep, fontWeight: 500, height: 18, marginBottom: 2 }}>
+                {isPeak ? '最活跃' : ''}
+              </div>
+              <div style={{
+                height: bh, borderRadius: '7px 7px 3px 3px', margin: '0 auto', width: '100%', maxWidth: 20,
+                background: isPeak ? A.brand : (isNow ? 'rgba(95,168,160,0.3)' : 'rgba(95,168,160,0.72)'),
+              }} />
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5, fontSize: 14, color: A.tertiary }}>
+        <span>0时</span><span>3时</span><span>6时</span><span>9时</span>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 首页 ============ */
+function HomeScreenA({ alerts, onGoAlert, onLogout }) {
+  const pending = alerts.filter((a) => a.status === 'PENDING');
+  const first = pending[0];
+  return (
+    <div style={{ fontFamily: A.font }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <div style={{ fontSize: 20, fontWeight: 500, color: A.ink }}>早上好，李明</div>
+          <div style={{ fontSize: 14, color: A.secondary, marginTop: 3 }}>11 月 9 日 · 周一</div>
+        </div>
+        <button onClick={onLogout} style={{ background: 'none', border: 'none', fontSize: 14, color: A.secondary, cursor: 'pointer', fontFamily: A.font, padding: 4, marginTop: 2 }}>退出</button>
+      </div>
+
+      <CardA style={{ marginTop: 14, borderRadius: 26, padding: 18 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: 16, fontWeight: 500, color: A.ink }}>今日状态</span>
+          <span style={{ ...pillA, background: A.brandTint, color: A.brandDeep }}>平稳</span>
+        </div>
+        <ActivityPathA />
+        <div style={{ fontSize: 15, color: A.secondary, marginTop: 12, lineHeight: 1.6 }}>
+          「她今天在家的节奏，和往常差不多。」
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+          {[['活动', '18 次'], ['温度', '24.5℃'], ['湿度', '46%']].map((c) => (
+            <span key={c[0]} style={{ ...pillA, background: A.brandTint, color: A.brandDeep, padding: '6px 13px' }}>
+              {c[0]} {c[1]}
+            </span>
+          ))}
+        </div>
+      </CardA>
+
+      {first && (
+        <button onClick={onGoAlert} style={{
+          width: '100%', textAlign: 'left', cursor: 'pointer', border: 'none',
+          background: A.warmTint, borderRadius: 24, padding: '15px 17px', marginTop: 12, fontFamily: A.font,
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        }}>
+          <div>
+            <div style={{ fontSize: 14, color: A.warmText }}>想让你知道</div>
+            <div style={{ fontSize: 17, fontWeight: 500, color: A.ink, marginTop: 3 }}>{pending.length} 条预警待确认</div>
+            <div style={{ fontSize: 14, color: '#8A7460', marginTop: 3 }}>{first.title} · 今晨 06:31 · {LEVEL_META_A[first.level].label}</div>
+          </div>
+          <IcA d="M9.5 5.5 L15 12 L9.5 18.5" size={17} color={A.warmText} />
+        </button>
+      )}
+
+      <div style={{ marginTop: 16 }}>
+        <div style={{ fontSize: 16, fontWeight: 500, color: A.ink, marginBottom: 10 }}>家中环境</div>
+        <div style={{ display: 'flex', gap: 9 }}>
+          {[
+            { label: '烟雾燃气', value: '安全' },
+            { label: '门窗', value: '已关闭' },
+            { label: '紧急按钮', value: '正常' },
+          ].map((c) => (
+            <div key={c.label} style={{
+              flex: 1, background: A.surface, borderRadius: 20, boxShadow: A.shadow, padding: '13px 12px',
+              display: 'flex', flexDirection: 'column', gap: 6,
+            }}>
+              <DotA color={A.brand} size={7} />
+              <div>
+                <div style={{ fontSize: 14, color: A.secondary }}>{c.label}</div>
+                <div style={{ fontSize: 16, fontWeight: 500, color: A.ink, marginTop: 2 }}>{c.value}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <CardA style={{ marginTop: 14, padding: '14px 16px 15px 16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span style={{ fontSize: 16, fontWeight: 500, color: A.ink }}>她的一天</span>
+          <span style={{ fontSize: 13, color: A.tertiary }}>上午 · 10 时前</span>
+        </div>
+        <div style={{ position: 'relative', marginTop: 11 }}>
+          <div style={{ position: 'absolute', left: 54, right: 54, top: 25, height: 2, borderRadius: 1, background: A.line }} />
+          <div style={{ display: 'flex' }}>
+            {[
+              { t: '06:00 前', l1: '起床了', l2: '卧室里有了动静', filled: false },
+              { t: '07:00–08:00', l1: '晨间最活跃', l2: '家里最热闹的时候', filled: true },
+              { t: '09:46', l1: '最近一次活动', l2: '12 分钟前', filled: false },
+            ].map((m) => (
+              <div key={m.t} style={{ flex: 1, textAlign: 'center', position: 'relative' }}>
+                <div style={{ fontSize: 13, color: A.secondary, fontWeight: 500, height: 18 }}>{m.t}</div>
+                <div style={{ marginTop: 3, display: 'flex', justifyContent: 'center' }}>
+                  <span style={{
+                    width: 11, height: 11, borderRadius: '50%', display: 'inline-block',
+                    background: m.filled ? A.brand : '#FFFFFF',
+                    border: `2.5px solid ${A.brand}`,
+                    boxShadow: m.filled ? '0 0 0 4px rgba(95,168,160,0.16)' : 'none',
+                  }} />
+                </div>
+                <div style={{ fontSize: 14, color: A.ink, fontWeight: 500, marginTop: 7 }}>{m.l1}</div>
+                <div style={{ fontSize: 12.5, color: A.secondary, marginTop: 2 }}>{m.l2}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </CardA>
+    </div>
+  );
+}
+
+/* ============ 预警页 ============ */
+function AlertScreenA({ alerts, filter, onFilter, onOpen }) {
+  const unhandled = alerts.filter((a) => a.status !== 'HANDLED').length;
+  const handled = alerts.length - unhandled;
+  const segs = [
+    { key: 'all', label: '全部', n: alerts.length },
+    { key: 'pending', label: '未处置', n: unhandled },
+    { key: 'handled', label: '已处置', n: handled },
+  ];
+  const list = alerts.filter((a) =>
+    filter === 'all' ? true : (filter === 'pending' ? a.status !== 'HANDLED' : a.status === 'HANDLED'));
+  return (
+    <div style={{ fontFamily: A.font }}>
+      <div style={{ fontSize: 20, fontWeight: 500, color: A.ink }}>预警</div>
+      <div style={{ display: 'flex', background: '#EFEAE0', borderRadius: 999, padding: 4, marginTop: 12 }}>
+        {segs.map((s) => (
+          <button key={s.key} onClick={() => onFilter(s.key)} style={{
+            flex: 1, border: 'none', cursor: 'pointer', borderRadius: 999, padding: '7px 0',
+            background: filter === s.key ? A.surface : 'transparent',
+            boxShadow: filter === s.key ? '0 2px 8px rgba(43,58,56,0.08)' : 'none',
+            fontSize: 14, fontWeight: filter === s.key ? 500 : 400,
+            color: filter === s.key ? A.ink : A.secondary, fontFamily: A.font,
+          }}>{s.label} {s.n}</button>
+        ))}
+      </div>
+      <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {list.map((a) => {
+          const lv = LEVEL_META_A[a.level];
+          const stTint = a.status === 'PENDING' ? { bg: A.warmTint, c: A.warmText }
+            : (a.status === 'CONFIRMED' ? { bg: A.brandTint, c: A.brandDeep }
+            : { bg: '#EFEAE0', c: A.secondary });
+          return (
+            <button key={a.id} className="alert-card" onClick={() => onOpen(a.id)} style={{
+              width: '100%', textAlign: 'left', cursor: 'pointer', border: 'none',
+              background: A.surface, borderRadius: 22, boxShadow: A.shadow, padding: '14px 16px', fontFamily: A.font,
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', gap: 9, flex: 1 }}>
+                  <span style={{ marginTop: 6 }}><DotA color={lv.color} size={9} /></span>
+                  <div>
+                    <div style={{ fontSize: 16, fontWeight: 500, color: A.ink }}>{a.title}</div>
+                    <div style={{ fontSize: 14, color: A.secondary, marginTop: 3 }}>{a.time} · {a.place}</div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                  <span style={{ fontSize: 14, color: lv.color, fontWeight: 500 }}>{lv.label}</span>
+                  <span style={{ ...pillA, background: stTint.bg, color: stTint.c, padding: '2px 10px' }}>{STATUS_LABEL_A[a.status]}</span>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+        {list.length === 0 && (
+          <div style={{ padding: '36px 0', textAlign: 'center', fontSize: 15, color: A.tertiary }}>暂无相关预警</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============ 预警详情半层 ============ */
+function AlertModalA({ alert, onClose, onConfirm }) {
+  if (!alert) return null;
+  const lv = LEVEL_META_A[alert.level];
+  const steps = [
+    { t: alert.time, title: '预警发生', body: alert.detail, color: lv.color },
+    { t: alert.time, title: '云端推送', body: '4G 链路 · ' + alert.push, color: A.brand },
+  ];
+  if (alert.status === 'PENDING') {
+    steps.push({ t: '', title: '等待监护人确认', body: '', hollow: true });
+  } else if (alert.status === 'CONFIRMED') {
+    steps.push({ t: '今天 10:12', title: '李明 已确认预警', body: '', color: A.brand });
+  } else {
+    steps.push({ t: '', title: '处置结果', body: alert.result + '（处置人：' + alert.handler + '）', color: A.brand });
+  }
+  return (
+    <div style={{
+      position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 60,
+      background: 'rgba(43,58,56,0.35)', display: 'flex', alignItems: 'flex-end',
+    }} onClick={onClose}>
+      <div style={{
+        width: '100%', maxHeight: '78%', overflowY: 'auto', background: A.surfaceWarm,
+        borderRadius: '32px 32px 0 0', padding: '10px 20px 26px 20px', fontFamily: A.font,
+        boxShadow: '0 -12px 40px rgba(43,58,56,0.18)',
+      }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ width: 36, height: 4, borderRadius: 999, background: A.line, margin: '6px auto 14px auto' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ ...pillA, background: A.warmTint, color: A.warmText }}>{lv.label} · {STATUS_LABEL_A[alert.status]}</span>
+        </div>
+        <div style={{ fontSize: 20, fontWeight: 500, color: A.ink, marginTop: 10 }}>{alert.title}</div>
+        <div style={{ fontSize: 14, color: A.secondary, marginTop: 4 }}>{alert.time} · {alert.place}</div>
+
+        <div style={{ fontSize: 16, fontWeight: 500, color: A.ink, marginTop: 20 }}>处置流程</div>
+        <div style={{ marginTop: 10 }}>
+          {steps.map((s, i) => (
+            <div key={i} style={{ display: 'flex', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                {s.hollow ? (
+                  <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', border: `1.5px solid ${A.tertiary}`, marginTop: 5 }} />
+                ) : (
+                  <DotA color={s.color} size={9} />
+                )}
+                {i < steps.length - 1 && <span style={{ flex: 1, width: 2, borderRadius: 1, background: A.line, minHeight: 14 }} />}
+              </div>
+              <div style={{ flex: 1, paddingBottom: 14 }}>
+                <div style={{ fontSize: 15, color: A.ink, fontWeight: 500 }}>
+                  {s.t && <span style={{ color: A.secondary, fontWeight: 400 }}>{s.t} · </span>}{s.title}
+                </div>
+                {s.body && <div style={{ fontSize: 14, color: A.secondary, marginTop: 3, lineHeight: 1.6 }}>{s.body}</div>}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ fontSize: 16, fontWeight: 500, color: A.ink, marginTop: 6 }}>紧急联系人</div>
+        <div style={{ marginTop: 6 }}>
+          {CONTACTS_A.map((c) => (
+            <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: `1px solid ${A.line}` }}>
+              <div>
+                <span style={{ fontSize: 15, color: A.ink, fontWeight: 500 }}>{c.name}</span>
+                {c.relation && <span style={{ fontSize: 14, color: A.secondary }}>（{c.relation}）</span>}
+                <span style={{ fontSize: 14, color: A.secondary, marginLeft: 8 }}>{c.phone}</span>
+              </div>
+              <button style={{ ...pillA, border: `1.5px solid ${A.brand}`, color: A.brandDeep, cursor: 'pointer', background: 'transparent', padding: '5px 16px' }}>呼叫</button>
+            </div>
+          ))}
+        </div>
+
+        {alert.status === 'PENDING' && (
+          <button onClick={onConfirm} style={{
+            width: '100%', marginTop: 18, padding: '14px 0', borderRadius: 999, border: 'none',
+            background: A.brand, color: '#FFFFFF', fontSize: 16, fontFamily: A.font, cursor: 'pointer',
+          }}>确认预警</button>
+        )}
+        <button onClick={onClose} style={{
+          width: '100%', marginTop: 10, padding: '12px 0', borderRadius: 999, border: 'none',
+          background: 'transparent', color: A.secondary, fontSize: 15, fontFamily: A.font, cursor: 'pointer',
+        }}>关闭</button>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 统计页 ============ */
+function StatsScreenA({ seg, onSeg }) {
+  const week = {
+    range: '统计周期 11 月 3 日 — 11 月 9 日', avg: 16, trend: '+8%',
+    rows: [['期间预警', '4 起'], ['闭环率', '100%'], ['最活跃', '周四'], ['夜间静默', '约 9 小时']],
+  };
+  const month = {
+    range: '统计周期 10 月 10 日 — 11 月 9 日', avg: 14, trend: '+3%',
+    rows: [['期间预警', '15 起'], ['闭环率', '93%'], ['最活跃', '每逢周四'], ['夜间静默', '约 9 小时']],
+  };
+  const r = seg === 'week' ? week : month;
+  const handled = [
+    ['入户门夜间异常开启', '已电话联系老人，一切正常（去门口取快递）'],
+    ['紧急求助按钮触发', '已联系社区网格员上门查看'],
+    ['厨房温度偏高', '已电话联系老人，一切正常（误报）'],
+  ];
+  return (
+    <div style={{ fontFamily: A.font }}>
+      <div style={{ fontSize: 20, fontWeight: 500, color: A.ink }}>统计</div>
+      <div style={{ display: 'flex', background: '#EFEAE0', borderRadius: 999, padding: 4, marginTop: 12 }}>
+        {[['week', '周报'], ['month', '月报']].map((s) => (
+          <button key={s[0]} onClick={() => onSeg(s[0])} style={{
+            flex: 1, border: 'none', cursor: 'pointer', borderRadius: 999, padding: '7px 0',
+            background: seg === s[0] ? A.surface : 'transparent',
+            boxShadow: seg === s[0] ? '0 2px 8px rgba(43,58,56,0.08)' : 'none',
+            fontSize: 14, fontWeight: seg === s[0] ? 500 : 400,
+            color: seg === s[0] ? A.ink : A.secondary, fontFamily: A.font,
+          }}>{s[1]}</button>
+        ))}
+      </div>
+
+      <CardA style={{ marginTop: 12 }}>
+        <div style={{ fontSize: 14, color: A.secondary }}>{r.range}</div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 6 }}>
+          <span style={{ fontSize: 36, fontWeight: 300, color: A.ink }}>{r.avg} 次</span>
+          <span style={{ fontSize: 14, color: A.secondary }}>日均活动</span>
+          <span style={{ ...pillA, background: A.brandTint, color: A.brandDeep, padding: '3px 10px' }}>环比 {r.trend}</span>
+        </div>
+        <div style={{ marginTop: 10 }}>
+          {r.rows.map((kv) => (
+            <div key={kv[0]} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: `1px dashed ${A.line}` }}>
+              <span style={{ fontSize: 15, color: A.secondary }}>{kv[0]}</span>
+              <span style={{ fontSize: 15, color: A.ink, fontWeight: 500 }}>{kv[1]}</span>
+            </div>
+          ))}
+        </div>
+      </CardA>
+
+      <CardA style={{ marginTop: 12 }}>
+        <div style={{ fontSize: 16, fontWeight: 500, color: A.ink }}>今日时段分布</div>
+        <BarsA compact />
+      </CardA>
+
+      <CardA style={{ marginTop: 12 }}>
+        <div style={{ fontSize: 16, fontWeight: 500, color: A.ink }}>最近处置记录</div>
+        <div style={{ marginTop: 4 }}>
+          {handled.map((h) => (
+            <div key={h[0]} style={{ padding: '10px 0', borderBottom: `1px dashed ${A.line}` }}>
+              <div style={{ fontSize: 15, color: A.ink, fontWeight: 500 }}>{h[0]}</div>
+              <div style={{ fontSize: 14, color: A.secondary, marginTop: 3 }}>{h[1]}</div>
+            </div>
+          ))}
+        </div>
+      </CardA>
+    </div>
+  );
+}
+
+/* ============ 设备页 ============ */
+function DeviceScreenA({ notif, onNotif }) {
+  return (
+    <div style={{ fontFamily: A.font }}>
+      <div style={{ fontSize: 20, fontWeight: 500, color: A.ink }}>设备</div>
+
+      <div style={{ background: A.brandTint, borderRadius: 24, padding: 16, marginTop: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <DotA color={A.brandDeep} size={9} />
+            <span style={{ fontSize: 17, fontWeight: 500, color: A.ink }}>星闪网关 · 主控开发板</span>
+          </div>
+          <span style={{ ...pillA, background: A.surface, color: A.brandDeep, padding: '3px 12px' }}>在线</span>
+        </div>
+        <div style={{ fontSize: 14, color: '#5F7A75', marginTop: 6 }}>实时采集传感器数据 · 阈值算法本地研判</div>
+        <div style={{ display: 'flex', marginTop: 13 }}>
+          {[[7, '在线设备', '/8'], [1286, '今日上报', ''], ['3 天 4 小时', '服务运行', '']].map((s, i) => (
+            <div key={i} style={{ flex: 1, textAlign: i === 0 ? 'left' : 'center' }}>
+              <div style={{ fontSize: 16, fontWeight: 500, color: A.ink }}>{s[0]}<span style={{ color: '#5F7A75', fontWeight: 400 }}>{s[2]}</span></div>
+              <div style={{ fontSize: 14, color: '#5F7A75', marginTop: 2 }}>{s[1]}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 11, paddingTop: 10, borderTop: '1px solid rgba(95,168,160,0.35)', fontSize: 14 }}>
+          <span style={{ color: '#5F7A75' }}>云端链路 · 开发板实时同步</span>
+          <span style={{ color: '#5F7A75' }}>最近上报 1 分钟前</span>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 16 }}>
+        <div style={{ fontSize: 16, fontWeight: 500, color: A.ink }}>传感设备</div>
+        <div style={{ fontSize: 14, color: A.secondary }}>8 台 · 在线 7</div>
+      </div>
+      <CardA style={{ marginTop: 9, padding: '4px 16px' }}>
+        {DEVICES_A.map((d, i) => (
+          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: i < DEVICES_A.length - 1 ? `1px solid ${A.line}` : 'none' }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 16, color: A.ink, fontWeight: 500 }}>{d.name} · {d.loc}</div>
+              <div style={{ fontSize: 14, color: A.secondary, marginTop: 3, display: 'flex', alignItems: 'center', gap: 6 }}>
+                {d.battery !== undefined && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <span style={{ display: 'inline-block', width: 20, height: 5, borderRadius: 3, background: A.line, overflow: 'hidden' }}>
+                      <span style={{ display: 'block', width: d.battery + '%', height: '100%', borderRadius: 3, background: d.battery <= 20 ? '#E07B4F' : A.brand }} />
+                    </span>
+                    <span style={{ color: d.battery <= 20 ? '#E07B4F' : A.secondary }}>电池 {d.battery}%</span>
+                  </span>
+                )}
+                {d.live}
+              </div>
+            </div>
+            <span style={{ ...pillA, background: d.on ? A.brandTint : '#EFEAE0', color: d.on ? A.brandDeep : A.tertiary, padding: '3px 11px' }}>
+              {d.on ? '在线' : '离线'}
+            </span>
+          </div>
+        ))}
+      </CardA>
+
+      <div style={{ fontSize: 16, fontWeight: 500, color: A.ink, marginTop: 16 }}>预警推送对象</div>
+      <CardA style={{ marginTop: 9, padding: '4px 16px' }}>
+        {CONTACTS_A.map((c, i) => (
+          <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: i < CONTACTS_A.length - 1 ? `1px solid ${A.line}` : 'none' }}>
+            <div>
+              <span style={{ fontSize: 16, color: A.ink, fontWeight: 500 }}>{c.name}</span>
+              {c.relation && <span style={{ fontSize: 14, color: A.secondary }}>（{c.relation}）</span>}
+              <span style={{ fontSize: 14, color: A.secondary, marginLeft: 8 }}>{c.phone}</span>
+            </div>
+            <button onClick={() => onNotif(i)} style={{
+              width: 38, height: 21, borderRadius: 999, border: 'none', cursor: 'pointer',
+              background: notif[i] ? A.brand : '#DDD8CC', position: 'relative', padding: 0,
+            }}>
+              <span style={{
+                position: 'absolute', top: 2.5, left: notif[i] ? 19.5 : 2.5,
+                width: 16, height: 16, borderRadius: '50%', background: '#FFFFFF',
+                transition: 'left 200ms', boxShadow: '0 1px 3px rgba(43,58,56,0.25)',
+              }} />
+            </button>
+          </div>
+        ))}
+      </CardA>
+    </div>
+  );
+}
+
+/* ============ 社区页 ============ */
+function CommunityScreenA({ filter, onFilter }) {
+  const cats = [['all', '全部', 12], ['exp', '经验分享', 7], ['qa', '求助问答', 3], ['notice', '社区公告', 2]];
+  const list = POSTS_A.filter((p) => filter === 'all' || (filter === 'exp' && p.cat === '经验分享') || (filter === 'notice' && p.cat === '社区公告'));
+  return (
+    <div style={{ fontFamily: A.font }}>
+      <div style={{ fontSize: 20, fontWeight: 500, color: A.ink }}>社区</div>
+      <div style={{ display: 'flex', background: '#EFEAE0', borderRadius: 999, padding: 4, marginTop: 12 }}>
+        {cats.map((c) => (
+          <button key={c[0]} onClick={() => onFilter(c[0])} style={{
+            flex: 1, border: 'none', cursor: 'pointer', borderRadius: 999, padding: '7px 0',
+            background: filter === c[0] ? A.surface : 'transparent',
+            boxShadow: filter === c[0] ? '0 2px 8px rgba(43,58,56,0.08)' : 'none',
+            fontSize: 13, fontWeight: filter === c[0] ? 500 : 400,
+            color: filter === c[0] ? A.ink : A.secondary, fontFamily: A.font,
+          }}>{c[1]} {c[2]}</button>
+        ))}
+      </div>
+      <button style={{
+        width: '100%', marginTop: 12, padding: '12px 15px', border: `1.5px dashed ${A.line}`,
+        borderRadius: 18, background: 'transparent', cursor: 'pointer',
+        fontSize: 14, color: A.secondary, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: A.font,
+      }}>
+        <span>和大家分享照护经验，或向邻居求助</span>
+        <IcA d="M12 5.5 V18.5 M5.5 12 H18.5" size={15} color={A.secondary} />
+      </button>
+      <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {list.map((p) => (
+          <CardA key={p.title} style={{ borderRadius: 22 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+              <span style={{
+                width: 30, height: 30, borderRadius: '50%', background: A.brandTint, color: A.brandDeep,
+                fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 500,
+              }}>{p.name[0]}</span>
+              <span style={{ fontSize: 15, color: A.ink, fontWeight: 500 }}>{p.name}</span>
+              {p.role && <span style={{ fontSize: 14, color: A.secondary }}>{p.role}</span>}
+              <span style={{ fontSize: 14, color: A.tertiary, marginLeft: 'auto' }}>{p.time}</span>
+            </div>
+            <div style={{ fontSize: 16, color: A.ink, fontWeight: 500, marginTop: 9 }}>{p.title}</div>
+            <div style={{ fontSize: 14, color: A.secondary, marginTop: 5, lineHeight: 1.65 }}>{p.body}</div>
+            <div style={{ fontSize: 14, color: A.tertiary, marginTop: 8 }}>赞 {p.like} · 评论 {p.comment}</div>
+          </CardA>
+        ))}
+        {list.length === 0 && (
+          <div style={{ padding: '36px 0', textAlign: 'center', fontSize: 15, color: A.tertiary }}>该分类下暂无内容</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============ 我的页 ============ */
+function MineScreenA({ onLogout }) {
+  return (
+    <div style={{ fontFamily: A.font }}>
+      <div style={{ fontSize: 20, fontWeight: 500, color: A.ink }}>我的</div>
+      <CardA style={{ marginTop: 12, borderRadius: 26, padding: 18 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <span style={{
+            width: 54, height: 54, borderRadius: '50%', background: A.brandTint, color: A.brandDeep,
+            fontSize: 23, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 500,
+          }}>李</span>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 18, fontWeight: 500, color: A.ink }}>李明</span>
+              <span style={{ ...pillA, background: A.roleBlueTint, color: A.roleBlue, padding: '2px 10px' }}>亲属（女儿）</span>
+            </div>
+            <div style={{ fontSize: 14, color: A.secondary, marginTop: 4 }}>138****2096</div>
+          </div>
+        </div>
+      </CardA>
+      <CardA style={{ marginTop: 12, padding: '4px 16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '13px 0', borderBottom: `1px solid ${A.line}` }}>
+          <span style={{ fontSize: 16, color: A.ink }}>预警推送对象</span>
+          <span style={{ fontSize: 14, color: A.secondary }}>王建国 · 李明 · 社区网格员</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '13px 0', borderBottom: `1px solid ${A.line}` }}>
+          <span style={{ fontSize: 16, color: A.ink }}>切换账号</span>
+          <IcA d="M9.5 5.5 L15 12 L9.5 18.5" size={15} color={A.tertiary} />
+        </div>
+        <button onClick={onLogout} style={{
+          width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          padding: '13px 0', background: 'none', border: 'none', cursor: 'pointer', fontFamily: A.font,
+        }}>
+          <span style={{ fontSize: 16, color: A.ink }}>退出登录</span>
+          <IcA d="M9.5 5.5 L15 12 L9.5 18.5" size={15} color={A.tertiary} />
+        </button>
+      </CardA>
+      <div style={{ marginTop: 22, fontSize: 14, color: A.tertiary, textAlign: 'center' }}>独居老人居家安全监测系统</div>
+    </div>
+  );
+}
+
+/* ============ 登录页 ============ */
+function LoginScreenA({ onLogin }) {
+  const [showPwd, setShowPwd] = useState(false);
+  return (
+    <div style={{ fontFamily: A.font, padding: '76px 26px 0 26px', height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span style={{ display: 'inline-block', width: 34, height: 34, borderRadius: '50%', background: A.brandTint, border: `2px solid ${A.brand}` }} />
+        <span style={{ fontSize: 25, fontWeight: 500, color: A.ink, letterSpacing: '0.5px' }}>独居老人居家安全监测系统</span>
+      </div>
+      <div style={{ fontSize: 14, color: A.secondary, marginTop: 10 }}>多角色实时守护 · 让安全始终在线</div>
+
+      <div style={{ marginTop: 40 }}>
+        <input placeholder="请输入手机号" style={{
+          width: '100%', fontSize: 16, color: A.ink, fontFamily: A.font,
+          background: A.surface, border: `1px solid ${A.line}`, borderRadius: 16, padding: '14px 16px',
+        }} />
+        <div style={{
+          display: 'flex', alignItems: 'center', background: A.surface,
+          border: `1px solid ${A.line}`, borderRadius: 16, marginTop: 10, padding: '0 10px 0 16px',
+        }}>
+          <input placeholder="密码" type={showPwd ? 'text' : 'password'} style={{
+            flex: 1, fontSize: 16, color: A.ink, fontFamily: A.font, padding: '14px 0',
+          }} />
+          <button onClick={() => setShowPwd(!showPwd)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 6 }}>
+            <IcA d="M2.5 12 C2.5 12 6 5.8 12 5.8 C18 5.8 21.5 12 21.5 12 C21.5 12 18 18.2 12 18.2 C6 18.2 2.5 12 2.5 12 Z M12 14.6 A2.6 2.6 0 1 0 12 9.4 A2.6 2.6 0 0 0 12 14.6 Z"
+              size={19} color={showPwd ? A.brandDeep : A.tertiary} />
+          </button>
+        </div>
+        <div style={{ textAlign: 'right', marginTop: 10 }}>
+          <span style={{ fontSize: 14, color: A.secondary }}>忘记密码？</span>
+        </div>
+      </div>
+
+      <button className="login-btn" onClick={onLogin} style={{
+        width: '100%', marginTop: 30, padding: '15px 0', borderRadius: 999, border: 'none',
+        background: A.brand, color: '#FFFFFF', fontSize: 16, fontFamily: A.font, cursor: 'pointer', letterSpacing: '1px',
+        boxShadow: '0 8px 20px rgba(95,168,160,0.35)',
+      }}>登录并开始实时监测</button>
+
+      <div style={{ textAlign: 'center', marginTop: 20, fontSize: 14 }}>
+        <span style={{ color: A.secondary }}>还没有账号？</span>
+        <span style={{ color: A.brandDeep, fontWeight: 500 }}>立即注册</span>
+      </div>
+      <div style={{ textAlign: 'center', marginTop: 'auto', paddingBottom: 32, fontSize: 14, color: A.tertiary }}>
+        登录即代表同意《用户协议》与《隐私政策》
+      </div>
+    </div>
+  );
+}
+
+/* ============ 单台手机（状态机） ============ */
+function AppPhoneA({ initialTab, loggedOut }) {
+  const [tab, setTab] = useState(initialTab);
+  const [loggedIn, setLoggedIn] = useState(!loggedOut);
+  const [alerts, setAlerts] = useState(ALERTS_A);
+  const [alertFilter, setAlertFilter] = useState('all');
+  const [statsSeg, setStatsSeg] = useState('week');
+  const [communityFilter, setCommunityFilter] = useState('all');
+  const [modalId, setModalId] = useState(null);
+  const [notif, setNotif] = useState(CONTACTS_A.map((c) => c.on));
+
+  const pending = alerts.filter((a) => a.status === 'PENDING').length;
+  const modalAlert = alerts.find((a) => a.id === modalId) || null;
+
+  const confirmAlert = () => {
+    setAlerts(alerts.map((a) => (a.id === modalId ? { ...a, status: 'CONFIRMED' } : a)));
+    setModalId(null);
+  };
+
+  const screens = {
+    home: <HomeScreenA alerts={alerts} onGoAlert={() => setTab('alert')} onLogout={() => setLoggedIn(false)} />,
+    alert: <AlertScreenA alerts={alerts} filter={alertFilter} onFilter={setAlertFilter} onOpen={setModalId} />,
+    community: <CommunityScreenA filter={communityFilter} onFilter={setCommunityFilter} />,
+    stats: <StatsScreenA seg={statsSeg} onSeg={setStatsSeg} />,
+    device: <DeviceScreenA notif={notif} onNotif={(i) => setNotif(notif.map((v, j) => (j === i ? !v : v)))} />,
+    mine: <MineScreenA onLogout={() => setLoggedIn(false)} />,
+  };
+
+  return (
+    <PhoneShellA>
+      {!loggedIn ? (
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+          <LoginScreenA onLogin={() => { setLoggedIn(true); setTab('home'); }} />
+        </div>
+      ) : (
+        <React.Fragment>
+          <div key={tab} style={{
+            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+            overflowY: 'auto', scrollbarWidth: 'none',
+            padding: '64px 18px 96px 18px',
+          }}>
+            {screens[tab]}
+          </div>
+          <TabBarA active={tab} pending={pending} onChange={setTab} />
+          <AlertModalA alert={modalAlert} onClose={() => setModalId(null)} onConfirm={confirmAlert} />
+        </React.Fragment>
+      )}
+    </PhoneShellA>
+  );
+}
+
+/* ============ 展示板（语境底 · 晨光渐变） ============ */
+const boardA = {
+  root: {
+    width: 1680, height: 1050, position: 'relative', fontFamily: A.font, overflow: 'hidden',
+    background: 'linear-gradient(160deg, #FDF6EA 0%, #F7EEDF 32%, #F1EAE3 58%, #E4EBE8 100%)',
+  },
+  glow1: { position: 'absolute', left: -160, top: -180, width: 720, height: 560, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,214,160,0.55) 0%, rgba(255,214,160,0) 70%)' },
+  glow2: { position: 'absolute', right: -120, bottom: -200, width: 760, height: 600, borderRadius: '50%', background: 'radial-gradient(circle, rgba(150,200,193,0.4) 0%, rgba(150,200,193,0) 70%)' },
+  titleName: { fontSize: 40, fontWeight: 300, color: '#33413E', letterSpacing: '1px' },
+  titleSub: { fontSize: 15, color: '#75837F', marginTop: 10 },
+  titleDir: { fontSize: 15, color: A.brandDeep, fontWeight: 500, marginTop: 4 },
+  note: { fontSize: 14, color: '#8B978F', textAlign: 'right', lineHeight: 1.9 },
+  tag: {
+    display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '5px 14px',
+    background: 'rgba(255,253,249,0.82)', color: '#5C6A66', fontSize: 13, fontFamily: A.font,
+    boxShadow: '0 2px 10px rgba(150,120,80,0.1)',
+  },
+};
+
+function PhoneWrapA({ id, x, y, scale, label }) {
+  return (
+    <div id={id} style={{
+      position: 'absolute', left: x, top: y, transform: `scale(${scale})`, transformOrigin: 'top left', width: 412,
+    }}>
+      {label && <div style={{ ...boardA.tag, marginBottom: 14 }}>{label}</div>}
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <div style={boardA.root}>
+      <div style={boardA.glow1} />
+      <div style={boardA.glow2} />
+
+      <div style={{ position: 'absolute', left: 56, top: 42 }}>
+        <div style={boardA.titleName}>独居老人居家安全监测系统</div>
+        <div style={boardA.titleSub}>设计方向 A · 温柔非评判 —— 不制造焦虑的守护语言，先说「她今天过得怎样」</div>
+        <div style={boardA.titleDir}>多角色实时守护 · 让安全始终在线</div>
+      </div>
+      <div style={{ position: 'absolute', right: 56, top: 48, ...boardA.note }}>
+        <div>演示数据 · 老人王秀兰 78 岁 · 监护人李明（女儿）</div>
+        <div>手机可点按：底栏切页 · 预警卡开详情 · 登录可进入</div>
+      </div>
+
+      <div id="phone-0" style={{ position: 'absolute', left: 56, top: 162 }}>
+        <AppPhoneA initialTab="home" />
+      </div>
+
+      <div id="phone-1" style={{ position: 'absolute', left: 512, top: 126, transform: 'scale(0.8)', transformOrigin: 'top left', width: 412 }}>
+        <div style={{ ...boardA.tag, marginBottom: 14 }}>图 2 · 预警 — 轻重缓急，先于颜色</div>
+        <AppPhoneA initialTab="alert" />
+      </div>
+      <div id="phone-2" style={{ position: 'absolute', left: 790, top: 252, transform: 'scale(0.8)', transformOrigin: 'top left', width: 412 }}>
+        <div style={{ ...boardA.tag, marginBottom: 14 }}>图 3 · 统计 — 一周节律，安静汇报</div>
+        <AppPhoneA initialTab="stats" />
+      </div>
+      <div id="phone-3" style={{ position: 'absolute', left: 1068, top: 150, transform: 'scale(0.8)', transformOrigin: 'top left', width: 412 }}>
+        <div style={{ ...boardA.tag, marginBottom: 14 }}>图 4 · 设备 — 8 台传感，如常运转</div>
+        <AppPhoneA initialTab="device" />
+      </div>
+      <div id="phone-4" style={{ position: 'absolute', left: 1346, top: 292, transform: 'scale(0.8)', transformOrigin: 'top left', width: 412 }}>
+        <div style={{ ...boardA.tag, marginBottom: 14 }}>图 5 · 登录 — 品牌时刻，柔和开场</div>
+        <AppPhoneA initialTab="home" loggedOut />
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

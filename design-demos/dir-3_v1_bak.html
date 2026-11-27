@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>方向 C · 丹砂暖阁账本 — 独居老人居家安全监测系统</title>
+<script src="vendor/react.development.js"></script>
+<script src="vendor/react-dom.development.js"></script>
+<script src="vendor/babel.min.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: #EFE6D8; }
+  * { box-sizing: border-box; }
+  ::-webkit-scrollbar { display: none; }
+  input { outline: none; border: none; background: transparent; }
+  input::placeholder { color: #54473E; opacity: 1; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+/* ============ 方向 C 令牌 · 丹砂暖阁账本（顶舱 + 上浮空间抽屉） ============ */
+const C = {
+  cinnabar: '#9E331E',
+  cinnabarDeep: '#7D2412',
+  pine: '#1A5742',
+  sheetBg: '#FAF5EC',
+  cardBg: '#FFFFFF',
+  ink: '#1F1916',
+  secondary: '#4F433A',
+  tertiary: '#5E5046',
+  line: '#DFD4C3',
+  potGreenBg: '#DDEEE3', potGreenText: '#124A36',
+  potAmberBg: '#F6E5C8', potAmberText: '#693B08',
+  potBlueBg: '#D8E8F8', potBlueText: '#154472',
+  potPlumBg: '#EFE0EE', potPlumText: '#542259',
+  font: '"HarmonyOS Sans SC", "HarmonyOS Sans", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif',
+};
+
+const LEVEL_META_C = {
+  EMERGENCY: { label: '紧急', color: '#9E2018', bg: '#FADBD8' },
+  HIGH: { label: '高危', color: '#9A380A', bg: '#FDE4D4' },
+  MEDIUM: { label: '中危', color: '#784805', bg: '#FCECD2' },
+  LOW: { label: '低危', color: '#4F433A', bg: '#EAE2D6' },
+};
+const STATUS_LABEL_C = { PENDING: '未确认', CONFIRMED: '已确认', HANDLED: '已处置' };
+
+/* ============ 数据（content-pack，三方向一致） ============ */
+const ALERTS_C = [
+  { id: 1, time: '今天 06:31', title: '客厅长时间无活动', level: 'MEDIUM', status: 'PENDING',
+    place: '客厅 人体传感器',
+    detail: '人体传感器连续 90 分钟未检测到活动。老人通常 6 点前起床，建议电话确认。',
+    push: '已实时推送至 3 位紧急联系人手机（李明 已送达 / 王建国 发送中 / 社区网格员 已送达）',
+    result: '', handler: '' },
+  { id: 2, time: '昨天 23:02', title: '入户门夜间异常开启', level: 'HIGH', status: 'HANDLED',
+    place: '入户门 门窗磁感应',
+    detail: '23:02 入户门磁感应到开启并持续 4 分钟未关闭。',
+    push: '已实时推送至 3 位紧急联系人手机（李明 已送达 / 王建国 已送达 / 社区网格员 已送达）',
+    result: '已电话联系老人，一切正常（去门口取快递）', handler: '李明' },
+  { id: 3, time: '11 月 4 日 15:20', title: '紧急求助按钮触发', level: 'EMERGENCY', status: 'HANDLED',
+    place: '床头 紧急求助按钮',
+    detail: '床头 SOS 按钮被按下，声光报警已联动。',
+    push: '已实时推送至 3 位紧急联系人手机（李明 已送达 / 王建国 已送达 / 社区网格员 已送达）',
+    result: '已联系社区网格员上门查看', handler: '社区网格员' },
+  { id: 4, time: '11 月 3 日 08:40', title: '厨房温度偏高', level: 'LOW', status: 'HANDLED',
+    place: '厨房 温湿度监测',
+    detail: '厨房温度 33.2℃，超过 32℃ 阈值。',
+    push: '已实时推送至 3 位紧急联系人手机（李明 已送达 / 王建国 已送达 / 社区网格员 已送达）',
+    result: '已电话联系老人，一切正常（误报）', handler: '李明' },
+];
+const DEVICES_C = [
+  { name: '红外人体感应', loc: '客厅', live: '人体活动 检测到', on: true },
+  { name: '红外人体感应', loc: '卧室', live: '人体活动 未检测到', on: true },
+  { name: '门窗磁感应', loc: '入户门', live: '门 已关闭', on: true },
+  { name: '门窗磁感应', loc: '阳台窗', live: '等待上报', on: false, battery: 12 },
+  { name: '温湿度监测', loc: '客厅', live: '温度 24.5℃ 湿度 46%', on: true },
+  { name: '紧急求助按钮', loc: '床头', live: 'SOS 正常', on: true, battery: 68 },
+  { name: '烟雾监测', loc: '厨房', live: '烟雾 正常', on: true },
+  { name: '燃气监测', loc: '厨房', live: '燃气 正常', on: true },
+];
+const CONTACTS_C = [
+  { name: '王建国', relation: '老伴', phone: '139****5678', on: true },
+  { name: '李明', relation: '女儿', phone: '138****2096', on: true },
+  { name: '社区网格员', relation: '', phone: '137****8845', on: false },
+];
+const POSTS_C = [
+  { cat: '经验分享', name: '张婶', role: '邻居', time: '今天 08:20',
+    title: '王阿姨家的阳台菜园又丰收了，独居也能把日子过成花',
+    body: '楼上的王阿姨在阳台种了小葱和辣椒，每天浇水成了她的固定活动，身子骨也硬朗了。独居的日子，有点盼头最重要。',
+    like: 23, comment: 6 },
+  { cat: '社区公告', name: '社区网格员小刘', role: '', time: '昨天 16:40',
+    title: '本周四上午社区活动中心有免费体检，欢迎叔叔阿姨们来',
+    body: '周四上午 9 点到 11 点，社区卫生服务中心的医生到场，量血压、测血糖都免费，记得空腹来。',
+    like: 15, comment: 2 },
+];
+const CHART_C = [0, 0, 0, 0, 0, 1, 4, 6, 5, 2];
+const PEAK_C = 7;
+
+/* ============ 手机外壳（暖金陶瓷框） ============ */
+const frameStylesC = {
+  shell: {
+    display: 'inline-block', padding: 10, backgroundColor: '#F7EFE2',
+    border: '1.5px solid #C8B59B', borderRadius: 56,
+  },
+  screen: { position: 'relative', width: 390, height: 844, borderRadius: 46, overflow: 'hidden', backgroundColor: C.sheetBg },
+  statusLight: {
+    position: 'absolute', top: 0, left: 0, right: 0, height: 50, display: 'flex',
+    alignItems: 'center', justifyContent: 'space-between', padding: '6px 26px 0 26px',
+    fontSize: 15, fontWeight: 600, color: '#FFFFFF', backgroundColor: C.cinnabar, fontFamily: C.font, zIndex: 70, pointerEvents: 'none',
+  },
+  statusRight: { display: 'flex', alignItems: 'center', gap: 7 },
+  sigIcon: { display: 'flex', alignItems: 'flex-end', gap: 2, height: 11 },
+  sigBar: { width: 3, background: 'currentColor', borderRadius: 1 },
+  battIcon: { width: 25, height: 12, border: '1.4px solid currentColor', borderRadius: 3, padding: 1.4, position: 'relative' },
+  battCap: { position: 'absolute', top: 3, right: -3.4, width: 2, height: 5.6, background: 'currentColor', borderRadius: '0 1px 1px 0' },
+  punch: {
+    position: 'absolute', top: 18, left: '50%', transform: 'translateX(-50%)',
+    width: 15, height: 15, background: '#05070a', borderRadius: '50%',
+    border: '1.5px solid #2A1E19', zIndex: 80,
+  },
+  indicator: {
+    position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)',
+    width: 132, height: 5, background: 'rgba(31,25,22,0.28)', borderRadius: 999, zIndex: 90, pointerEvents: 'none',
+  },
+};
+
+function PhoneShellC({ children }) {
+  return (
+    <div style={frameStylesC.shell}>
+      <div style={frameStylesC.screen}>
+        <div style={frameStylesC.statusLight}>
+          <span>09:58</span>
+          <div style={frameStylesC.statusRight}>
+            <div style={frameStylesC.sigIcon}>
+              <div style={{ ...frameStylesC.sigBar, height: 4 }} />
+              <div style={{ ...frameStylesC.sigBar, height: 6 }} />
+              <div style={{ ...frameStylesC.sigBar, height: 8.5 }} />
+              <div style={{ ...frameStylesC.sigBar, height: 11 }} />
+            </div>
+            <svg width="15" height="11" viewBox="0 0 16 12" fill="none">
+              <path d="M8 11.5a1 1 0 100-2 1 1 0 000 2z" fill="currentColor" />
+              <path d="M3 7.5a7 7 0 0110 0" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+              <path d="M1 4.5a11 11 0 0114 0" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+            </svg>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>86</span>
+            <div style={frameStylesC.battIcon}>
+              <div style={{ width: '86%', height: '100%', background: 'currentColor', borderRadius: 1 }} />
+              <div style={frameStylesC.battCap} />
+            </div>
+          </div>
+        </div>
+        <div style={frameStylesC.punch} />
+        {children}
+        <div style={frameStylesC.indicator} />
+      </div>
+    </div>
+  );
+}
+
+/* ============ 图标 ============ */
+function IcC({ d, size = 22, color = C.secondary, sw = 1.7 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ display: 'block' }}>
+      <path d={d} stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+const ICONS_C = {
+  home: 'M4 11.5 L12 4.5 L20 11.5 M6.5 10.2 V19 H17.5 V10.2 M10 19 V14 H14 V19',
+  bell: 'M12 4 C9 4 7 6.2 7 9.2 V13 L5.5 15.8 H18.5 L17 13 V9.2 C17 6.2 15 4 12 4 Z M10.2 18.6 A1.9 1.9 0 0 0 13.8 18.6',
+  people: 'M8.5 11.5 A2.6 2.6 0 1 0 8.5 6.3 A2.6 2.6 0 0 0 8.5 11.5 Z M3.6 19 C3.6 15.9 5.8 13.9 8.5 13.9 C11.2 13.9 13.4 15.9 13.4 19 M15.8 11.3 A2.4 2.4 0 1 0 15.8 6.7 M16.4 13.9 C18.8 14.2 20.4 16.1 20.4 19',
+  chart: 'M5 19.5 V13 M10 19.5 V7.5 M15 19.5 V10.5 M20 19.5 V4.5 M3.6 19.5 H21',
+  chip: 'M8.2 8.2 H15.8 V15.8 H8.2 Z M6 10.5 H3.8 M6 13.5 H3.8 M20.2 10.5 H18 M20.2 13.5 H18 M10.5 6 V3.8 M13.5 6 V3.8 M10.5 20.2 V18 M13.5 20.2 V18 M6 6 H18 V18 H6 Z',
+  user: 'M12 11.6 A3.1 3.1 0 1 0 12 5.4 A3.1 3.1 0 0 0 12 11.6 Z M5.4 19.6 C5.4 16 8.3 13.7 12 13.7 C15.7 13.7 18.6 16 18.6 19.6',
+};
+
+const pillC = { display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 11px', fontSize: 13, fontWeight: 600, fontFamily: C.font };
+
+function DotC({ color, size = 8 }) {
+  return <span style={{ display: 'inline-block', width: size, height: size, borderRadius: '50%', backgroundColor: color }} />;
+}
+
+/* ============ 嵌合暖纸底栏 ============ */
+function TabBarC({ active, pending, onChange }) {
+  const tabs = [
+    { key: 'home', label: '首页', icon: 'home' },
+    { key: 'alert', label: '预警', icon: 'bell' },
+    { key: 'community', label: '社区', icon: 'people' },
+    { key: 'stats', label: '统计', icon: 'chart' },
+    { key: 'device', label: '设备', icon: 'chip' },
+    { key: 'mine', label: '我的', icon: 'user' },
+  ];
+  return (
+    <div style={{
+      position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 50,
+      backgroundColor: '#FAF5EC', borderTop: `1.5px solid ${C.line}`,
+      paddingTop: 8, paddingBottom: 18, display: 'flex', fontFamily: C.font,
+    }}>
+      {tabs.map((t) => {
+        const isActive = active === t.key;
+        const color = isActive ? C.cinnabar : C.secondary;
+        return (
+          <button key={t.key} data-tab={t.key} onClick={() => onChange(t.key)}
+            style={{ flex: 1, backgroundColor: 'transparent', border: 'none', padding: 0, cursor: 'pointer', position: 'relative' }}>
+            {isActive && (
+              <span style={{
+                position: 'absolute', top: -8, left: '50%', transform: 'translateX(-50%)',
+                width: 20, height: 3, borderRadius: 2, backgroundColor: C.cinnabar,
+              }} />
+            )}
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 3, position: 'relative' }}>
+              <IcC d={ICONS_C[t.icon]} color={color} size={20} />
+              {t.key === 'alert' && pending > 0 && (
+                <span style={{
+                  position: 'absolute', top: -4, left: '50%', marginLeft: 5,
+                  minWidth: 16, height: 16, borderRadius: 999, backgroundColor: C.cinnabar,
+                  color: '#FFFFFF', fontSize: 12, lineHeight: '16px', textAlign: 'center', padding: '0 4px', fontWeight: 700,
+                }}>{pending}</span>
+              )}
+            </div>
+            <div style={{ fontSize: 12, color, textAlign: 'center', fontWeight: isActive ? 700 : 500 }}>{t.label}</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ============ 柱状图 ============ */
+function BarsC({ compact }) {
+  const maxV = Math.max.apply(null, CHART_C);
+  const h = compact ? 54 : 70;
+  return (
+    <div style={{ fontFamily: C.font }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: h + 22 }}>
+        {CHART_C.map((v, i) => {
+          const isPeak = i === PEAK_C;
+          const isNow = i === CHART_C.length - 1;
+          const bh = v === 0 ? 4 : Math.max(8, (v / maxV) * h);
+          return (
+            <div key={i} style={{ flex: 1, textAlign: 'center' }}>
+              <div style={{ fontSize: 12, color: C.cinnabar, fontWeight: 700, height: 18, marginBottom: 2, whiteSpace: 'nowrap' }}>
+                {isPeak ? '峰值' : ''}
+              </div>
+              <div style={{
+                height: bh, borderRadius: 4, margin: '0 auto', width: '100%', maxWidth: 20,
+                backgroundColor: isPeak ? C.cinnabar : (isNow ? '#BBA894' : '#6E5E4F'),
+              }} />
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 13, color: C.secondary }}>
+        <span>0时</span><span>3时</span><span>6时</span><span>9时</span>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 顶部满版暖色空间舱 + 上浮 32px 抽屉外壳 ============ */
+function SheetHeaderC({ bg = C.cinnabar, title, sub, rightText, onRight, children }) {
+  return (
+    <div style={{
+      backgroundColor: bg, padding: '60px 20px 38px 20px', color: '#FFFFFF', fontFamily: C.font,
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontSize: 13, color: '#FFEAE3', fontWeight: 500 }}>{sub}</span>
+        {rightText && (
+          <button onClick={onRight} style={{
+            backgroundColor: '#782210', border: '1px solid #E89D8C', borderRadius: 999,
+            color: '#FFFFFF', fontSize: 13, padding: '4px 12px', cursor: 'pointer', fontFamily: C.font,
+          }}>{rightText}</button>
+        )}
+      </div>
+      <div style={{ fontSize: 24, fontWeight: 700, color: '#FFFFFF', marginTop: 6 }}>{title}</div>
+      {children}
+    </div>
+  );
+}
+
+/* ============ 首页（Monzo 顶舱 + 上浮暖纸抽屉 + 2x2 传统色数据罐） ============ */
+function HomeScreenC({ alerts, onGoAlert, onGoStats, onLogout }) {
+  const pending = alerts.filter((a) => a.status === 'PENDING');
+  const first = pending[0];
+  const pots = [
+    { label: '最近一次活动', val: '12 分钟前', note: '豆青 平稳', bg: C.potGreenBg, tc: C.potGreenText },
+    { label: '今日累计活动', val: '18 次', note: '高峰 08 时', bg: C.potAmberBg, tc: C.potAmberText },
+    { label: '客厅温湿度', val: '24.5℃ 46%', note: '体感适宜', bg: C.potBlueBg, tc: C.potBlueText },
+    { label: '烟雾燃气与门窗', val: '安全 已关', note: 'SOS 正常', bg: C.potPlumBg, tc: C.potPlumText },
+  ];
+  return (
+    <div style={{ fontFamily: C.font }}>
+      <SheetHeaderC
+        bg={C.cinnabar}
+        sub="11 月 9 日 周一｜王秀兰（78岁）"
+        title={first ? `今日安好，有 ${pending.length} 笔待确认` : '今日家中一切安好'}
+        rightText="退出"
+        onRight={onLogout}
+      >
+        <div style={{ display: 'flex', gap: 6, marginTop: 14, flexWrap: 'nowrap' }}>
+          <button onClick={onGoAlert} style={{
+            backgroundColor: '#782210', border: '1px solid #F2B5A7', borderRadius: 999,
+            color: '#FFFFFF', fontSize: 13, fontWeight: 600, padding: '5px 11px', cursor: 'pointer', fontFamily: C.font, whiteSpace: 'nowrap',
+          }}>看预警（{pending.length}）</button>
+          <button onClick={onGoStats} style={{
+            backgroundColor: '#782210', border: '1px solid #F2B5A7', borderRadius: 999,
+            color: '#FFFFFF', fontSize: 13, fontWeight: 600, padding: '5px 11px', cursor: 'pointer', fontFamily: C.font, whiteSpace: 'nowrap',
+          }}>看周报（100%）</button>
+          <span style={{
+            backgroundColor: '#782210', border: '1px solid #F2B5A7', borderRadius: 999,
+            color: '#FFFFFF', fontSize: 13, fontWeight: 500, padding: '5px 11px', whiteSpace: 'nowrap',
+          }}>李明（女儿）</span>
+        </div>
+      </SheetHeaderC>
+
+      {/* 上浮 32px 暖纸空间抽屉（bindSheet 层叠） */}
+      <div style={{
+        backgroundColor: C.sheetBg, borderRadius: '32px 32px 0 0', marginTop: -22,
+        padding: '12px 18px 20px 18px', position: 'relative',
+      }}>
+        <div style={{ width: 38, height: 4, borderRadius: 999, backgroundColor: '#CFC2AE', margin: '0 auto 12px auto' }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span style={{ fontSize: 16, fontWeight: 700, color: C.ink }}>今日起居入账</span>
+          <span style={{ fontSize: 13, color: C.secondary }}>星闪网关 实时同步</span>
+        </div>
+
+        {/* 2x2 传统色数据罐 */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
+          {pots.map((p) => (
+            <div key={p.label} style={{ backgroundColor: p.bg, borderRadius: 20, padding: '12px 14px' }}>
+              <div style={{ fontSize: 13, color: p.tc, fontWeight: 600 }}>{p.label}</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: C.ink, marginTop: 4 }}>{p.val}</div>
+              <div style={{ fontSize: 12, color: p.tc, marginTop: 3, fontWeight: 500 }}>{p.note}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* 待办账单行 */}
+        {first && (
+          <button onClick={onGoAlert} style={{
+            width: '100%', textAlign: 'left', cursor: 'pointer',
+            backgroundColor: '#FDF0E4', border: '1px solid #E0B596', borderLeft: `4px solid ${C.cinnabar}`,
+            borderRadius: 16, padding: '12px 14px', marginTop: 12, fontFamily: C.font,
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          }}>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: C.ink }}>记一笔关注：{first.title}</div>
+              <div style={{ fontSize: 13, color: C.secondary, marginTop: 3 }}>今晨 06:31｜客厅人体传感器｜中危待确认</div>
+            </div>
+            <IcC d="M9.5 5.5 L15 12 L9.5 18.5" size={16} color={C.cinnabar} />
+          </button>
+        )}
+
+        {/* 今日节律 */}
+        <div style={{
+          backgroundColor: C.cardBg, border: `1px solid ${C.line}`, borderRadius: 20,
+          padding: '14px 16px', marginTop: 12,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
+            <span style={{ fontSize: 15, fontWeight: 700, color: C.ink }}>今日时段节律</span>
+            <span style={{ fontSize: 13, color: C.secondary }}>高峰 07:00—08:00</span>
+          </div>
+          <BarsC compact />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 预警页 ============ */
+function AlertScreenC({ alerts, filter, onFilter, onOpen }) {
+  const unhandled = alerts.filter((a) => a.status !== 'HANDLED').length;
+  const handled = alerts.length - unhandled;
+  const segs = [
+    { key: 'all', label: '全部', n: alerts.length },
+    { key: 'pending', label: '未处置', n: unhandled },
+    { key: 'handled', label: '已处置', n: handled },
+  ];
+  const list = alerts.filter((a) =>
+    filter === 'all' ? true : (filter === 'pending' ? a.status !== 'HANDLED' : a.status === 'HANDLED'));
+  return (
+    <div style={{ fontFamily: C.font }}>
+      <SheetHeaderC bg={C.cinnabar} sub="分级预警账本" title={`共 ${alerts.length} 条记录（待办 ${unhandled}）`} />
+      <div style={{ backgroundColor: C.sheetBg, borderRadius: '32px 32px 0 0', marginTop: -22, padding: '14px 18px 20px 18px' }}>
+        <div style={{ display: 'flex', backgroundColor: '#E6DAC8', borderRadius: 999, padding: 4 }}>
+          {segs.map((s) => (
+            <button key={s.key} onClick={() => onFilter(s.key)} style={{
+              flex: 1, border: 'none', cursor: 'pointer', borderRadius: 999, padding: '7px 0',
+              backgroundColor: filter === s.key ? C.cardBg : 'transparent',
+              fontSize: 14, fontWeight: filter === s.key ? 700 : 500,
+              color: filter === s.key ? C.ink : C.secondary, fontFamily: C.font,
+            }}>{s.label} {s.n}</button>
+          ))}
+        </div>
+        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {list.map((a) => {
+            const lv = LEVEL_META_C[a.level];
+            return (
+              <button key={a.id} className="alert-card" onClick={() => onOpen(a.id)} style={{
+                width: '100%', textAlign: 'left', backgroundColor: C.cardBg,
+                border: `1px solid ${C.line}`, borderLeft: `4px solid ${lv.color}`,
+                borderRadius: 16, padding: '13px 15px', cursor: 'pointer', fontFamily: C.font,
+                display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+              }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: C.ink }}>{a.title}</div>
+                  <div style={{ fontSize: 13, color: C.secondary, marginTop: 4 }}>{a.time}｜{a.place}</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <span style={{ ...pillC, backgroundColor: lv.bg, color: lv.color, padding: '2px 10px' }}>{lv.label}</span>
+                  <div style={{ fontSize: 13, color: a.status === 'PENDING' ? C.cinnabar : C.secondary, fontWeight: 600, marginTop: 5 }}>{STATUS_LABEL_C[a.status]}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 预警详情半模态 ============ */
+function AlertModalC({ alert, onClose, onConfirm }) {
+  if (!alert) return null;
+  const lv = LEVEL_META_C[alert.level];
+  const steps = [
+    { t: alert.time, title: '预警发生（开发板本地阈值研判）', body: alert.detail },
+    { t: alert.time, title: '4G 云端链路推送', body: alert.push },
+  ];
+  if (alert.status === 'PENDING') {
+    steps.push({ t: '当前', title: '等待监护人确认', body: '', hollow: true });
+  } else if (alert.status === 'CONFIRMED') {
+    steps.push({ t: '今天 10:12', title: '李明 已确认预警', body: '' });
+  } else {
+    steps.push({ t: '已闭环', title: '处置完成', body: `${alert.result}（处置人：${alert.handler}）` });
+  }
+  return (
+    <div style={{
+      position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 60,
+      backgroundColor: 'rgba(31,25,22,0.48)', display: 'flex', alignItems: 'flex-end',
+    }} onClick={onClose}>
+      <div style={{
+        width: '100%', maxHeight: '80%', overflowY: 'auto', backgroundColor: C.sheetBg,
+        borderRadius: '32px 32px 0 0', padding: '10px 20px 26px 20px', fontFamily: C.font,
+      }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ width: 36, height: 4, borderRadius: 999, backgroundColor: C.line, margin: '6px auto 14px auto' }} />
+        <span style={{ ...pillC, backgroundColor: lv.bg, color: lv.color }}>{lv.label}｜{STATUS_LABEL_C[alert.status]}</span>
+        <div style={{ fontSize: 20, fontWeight: 700, color: C.ink, marginTop: 10 }}>{alert.title}</div>
+        <div style={{ fontSize: 13, color: C.secondary, marginTop: 4 }}>{alert.time}｜{alert.place}</div>
+
+        <div style={{ fontSize: 16, fontWeight: 700, color: C.ink, marginTop: 18 }}>处置流程</div>
+        <div style={{ marginTop: 10 }}>
+          {steps.map((s, i) => (
+            <div key={i} style={{ display: 'flex', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                {s.hollow ? (
+                  <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', border: `2px solid ${C.secondary}`, marginTop: 5 }} />
+                ) : (
+                  <DotC color={C.cinnabar} size={9} />
+                )}
+                {i < steps.length - 1 && <span style={{ flex: 1, width: 2, backgroundColor: C.line, minHeight: 14 }} />}
+              </div>
+              <div style={{ flex: 1, paddingBottom: 12 }}>
+                <div style={{ fontSize: 14, color: C.ink, fontWeight: 600 }}>
+                  {s.t && <span style={{ color: C.secondary, fontWeight: 500, marginRight: 6 }}>{s.t}</span>}{s.title}
+                </div>
+                {s.body && <div style={{ fontSize: 13, color: C.secondary, marginTop: 3, lineHeight: 1.55 }}>{s.body}</div>}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ fontSize: 16, fontWeight: 700, color: C.ink, marginTop: 6 }}>紧急联系人</div>
+        <div style={{ marginTop: 6 }}>
+          {CONTACTS_C.map((c) => (
+            <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${C.line}` }}>
+              <div>
+                <span style={{ fontSize: 15, color: C.ink, fontWeight: 600 }}>{c.name}</span>
+                {c.relation && <span style={{ fontSize: 13, color: C.secondary }}>（{c.relation}）</span>}
+                <span style={{ fontSize: 13, color: C.secondary, marginLeft: 8 }}>{c.phone}</span>
+              </div>
+              <button style={{ ...pillC, border: `1.5px solid ${C.cinnabar}`, color: C.cinnabar, cursor: 'pointer', backgroundColor: '#FFFFFF', padding: '4px 14px' }}>呼叫</button>
+            </div>
+          ))}
+        </div>
+
+        {alert.status === 'PENDING' && (
+          <button onClick={onConfirm} style={{
+            width: '100%', marginTop: 16, padding: '14px 0', borderRadius: 14, border: 'none',
+            backgroundColor: C.cinnabar, color: '#FFFFFF', fontSize: 16, fontWeight: 600, fontFamily: C.font, cursor: 'pointer',
+          }}>确认预警</button>
+        )}
+        <button onClick={onClose} style={{
+          width: '100%', marginTop: 8, padding: '10px 0', borderRadius: 14, border: 'none',
+          backgroundColor: 'transparent', color: C.secondary, fontSize: 14, fontFamily: C.font, cursor: 'pointer',
+        }}>关闭</button>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 统计页 ============ */
+function StatsScreenC({ seg, onSeg }) {
+  const week = {
+    range: '统计周期 11 月 3 日 — 11 月 9 日', avg: 16, trend: '+8%',
+    rows: [['期间预警', '4 起'], ['闭环率', '100%'], ['最活跃', '周四'], ['夜间静默', '约 9 小时']],
+  };
+  const month = {
+    range: '统计周期 10 月 10 日 — 11 月 9 日', avg: 14, trend: '+3%',
+    rows: [['期间预警', '15 起'], ['闭环率', '93%'], ['最活跃', '每逢周四'], ['夜间静默', '约 9 小时']],
+  };
+  const r = seg === 'week' ? week : month;
+  const handled = [
+    ['入户门夜间异常开启', '已电话联系老人，一切正常（去门口取快递）'],
+    ['紧急求助按钮触发', '已联系社区网格员上门查看'],
+    ['厨房温度偏高', '已电话联系老人，一切正常（误报）'],
+  ];
+  return (
+    <div style={{ fontFamily: C.font }}>
+      <SheetHeaderC bg={C.pine} sub={r.range} title={`日均活动 ${r.avg} 次（环比 ${r.trend}）`} />
+      <div style={{ backgroundColor: C.sheetBg, borderRadius: '32px 32px 0 0', marginTop: -22, padding: '14px 18px 20px 18px' }}>
+        <div style={{ display: 'flex', backgroundColor: '#E6DAC8', borderRadius: 999, padding: 4 }}>
+          {[['week', '周报'], ['month', '月报']].map((s) => (
+            <button key={s[0]} onClick={() => onSeg(s[0])} style={{
+              flex: 1, border: 'none', cursor: 'pointer', borderRadius: 999, padding: '7px 0',
+              backgroundColor: seg === s[0] ? C.cardBg : 'transparent',
+              fontSize: 14, fontWeight: seg === s[0] ? 700 : 500,
+              color: seg === s[0] ? C.ink : C.secondary, fontFamily: C.font,
+            }}>{s[1]}</button>
+          ))}
+        </div>
+
+        <div style={{ backgroundColor: C.cardBg, border: `1px solid ${C.line}`, borderRadius: 20, padding: '8px 16px', marginTop: 12 }}>
+          {r.rows.map((kv, i) => (
+            <div key={kv[0]} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: i < r.rows.length - 1 ? `1px solid ${C.line}` : 'none' }}>
+              <span style={{ fontSize: 14, color: C.secondary }}>{kv[0]}</span>
+              <span style={{ fontSize: 15, color: C.ink, fontWeight: 700 }}>{kv[1]}</span>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ backgroundColor: C.cardBg, border: `1px solid ${C.line}`, borderRadius: 20, padding: '14px 16px', marginTop: 12 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: C.ink }}>今日时段分布</div>
+          <BarsC compact />
+        </div>
+
+        <div style={{ backgroundColor: C.cardBg, border: `1px solid ${C.line}`, borderRadius: 20, padding: '14px 16px', marginTop: 12 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: C.ink }}>最近处置记录</div>
+          <div style={{ marginTop: 4 }}>
+            {handled.map((h, i) => (
+              <div key={h[0]} style={{ padding: '9px 0', borderBottom: i < handled.length - 1 ? `1px solid ${C.line}` : 'none' }}>
+                <div style={{ fontSize: 14, color: C.ink, fontWeight: 600 }}>{h[0]}</div>
+                <div style={{ fontSize: 13, color: C.secondary, marginTop: 3 }}>{h[1]}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 设备页 ============ */
+function DeviceScreenC({ notif, onNotif }) {
+  return (
+    <div style={{ fontFamily: C.font }}>
+      <SheetHeaderC bg={C.pine} sub="星闪网关（主控开发板）在线" title="在线 7/8 台｜上报 1286 次" />
+      <div style={{ backgroundColor: C.sheetBg, borderRadius: '32px 32px 0 0', marginTop: -22, padding: '14px 18px 20px 18px' }}>
+        <div style={{ backgroundColor: C.potGreenBg, borderRadius: 16, padding: '10px 14px', fontSize: 13, color: C.potGreenText, fontWeight: 600, display: 'flex', justifyContent: 'space-between' }}>
+          <span>服务运行 3 天 4 小时</span>
+          <span>最近上报 1 分钟前</span>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 14 }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: C.ink }}>传感设备清单</div>
+          <div style={{ fontSize: 13, color: C.secondary }}>共 8 台（1 台离线）</div>
+        </div>
+        <div style={{ backgroundColor: C.cardBg, border: `1px solid ${C.line}`, borderRadius: 20, padding: '4px 16px', marginTop: 8 }}>
+          {DEVICES_C.map((d, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: i < DEVICES_C.length - 1 ? `1px solid ${C.line}` : 'none' }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 15, color: C.ink, fontWeight: 600 }}>{d.name}（{d.loc}）</div>
+                <div style={{ fontSize: 13, color: C.secondary, marginTop: 3 }}>
+                  {d.battery !== undefined && (
+                    <span style={{ color: d.battery <= 20 ? C.cinnabar : C.secondary, fontWeight: 600 }}>
+                      电池 {d.battery}%｜
+                    </span>
+                  )}
+                  <span>{d.live}</span>
+                </div>
+              </div>
+              <span style={{ ...pillC, backgroundColor: d.on ? C.potGreenBg : '#EAE2D6', color: d.on ? C.potGreenText : C.secondary }}>
+                {d.on ? '在线' : '离线'}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ fontSize: 16, fontWeight: 700, color: C.ink, marginTop: 14 }}>预警推送对象</div>
+        <div style={{ backgroundColor: C.cardBg, border: `1px solid ${C.line}`, borderRadius: 20, padding: '4px 16px', marginTop: 8 }}>
+          {CONTACTS_C.map((c, i) => (
+            <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: i < CONTACTS_C.length - 1 ? `1px solid ${C.line}` : 'none' }}>
+              <div>
+                <span style={{ fontSize: 15, color: C.ink, fontWeight: 600 }}>{c.name}</span>
+                {c.relation && <span style={{ fontSize: 13, color: C.secondary }}>（{c.relation}）</span>}
+                <span style={{ fontSize: 13, color: C.secondary, marginLeft: 8 }}>{c.phone}</span>
+              </div>
+              <button onClick={() => onNotif(i)} style={{
+                width: 40, height: 22, borderRadius: 999, border: 'none', cursor: 'pointer',
+                backgroundColor: notif[i] ? C.pine : '#C5B8A5', position: 'relative', padding: 0,
+              }}>
+                <span style={{
+                  position: 'absolute', top: 3, left: notif[i] ? 21 : 3,
+                  width: 16, height: 16, borderRadius: '50%', backgroundColor: '#FFFFFF',
+                  transition: 'left 200ms',
+                }} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 社区页 ============ */
+function CommunityScreenC({ filter, onFilter }) {
+  const cats = [['all', '全部', 12], ['exp', '经验分享', 7], ['qa', '求助问答', 3], ['notice', '社区公告', 2]];
+  const list = POSTS_C.filter((p) => filter === 'all' || (filter === 'exp' && p.cat === '经验分享') || (filter === 'notice' && p.cat === '社区公告'));
+  return (
+    <div style={{ fontFamily: C.font }}>
+      <SheetHeaderC bg={C.cinnabar} sub="邻里互助与公告" title="社区照护茶话会" />
+      <div style={{ backgroundColor: C.sheetBg, borderRadius: '32px 32px 0 0', marginTop: -22, padding: '14px 18px 20px 18px' }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {cats.map((c) => (
+            <button key={c[0]} onClick={() => onFilter(c[0])} style={{
+              ...pillC, cursor: 'pointer', padding: '5px 12px',
+              backgroundColor: filter === c[0] ? C.cinnabar : C.cardBg,
+              color: filter === c[0] ? '#FFFFFF' : C.secondary,
+              border: `1px solid ${filter === c[0] ? C.cinnabar : C.line}`,
+            }}>{c[1]} {c[2]}</button>
+          ))}
+        </div>
+        <div style={{
+          marginTop: 12, padding: '11px 14px', border: `1.5px dashed ${C.cinnabar}`, borderRadius: 14,
+          backgroundColor: C.cardBg, fontSize: 14, color: C.secondary, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        }}>
+          <span>和大家分享照护经验，或向邻居求助</span>
+          <IcC d="M12 5.5 V18.5 M5.5 12 H18.5" size={15} color={C.cinnabar} />
+        </div>
+        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {list.map((p) => (
+            <div key={p.title} style={{ backgroundColor: C.cardBg, border: `1px solid ${C.line}`, borderRadius: 18, padding: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                <span style={{
+                  width: 30, height: 30, borderRadius: 10, backgroundColor: C.cinnabar, color: '#FFFFFF',
+                  fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700,
+                }}>{p.name[0]}</span>
+                <span style={{ fontSize: 15, color: C.ink, fontWeight: 700 }}>{p.name}</span>
+                {p.role && <span style={{ fontSize: 13, color: C.secondary }}>（{p.role}）</span>}
+                <span style={{ fontSize: 13, color: C.secondary, marginLeft: 'auto' }}>{p.time}</span>
+              </div>
+              <div style={{ fontSize: 16, color: C.ink, fontWeight: 700, marginTop: 8 }}>{p.title}</div>
+              <div style={{ fontSize: 14, color: C.secondary, marginTop: 4, lineHeight: 1.6 }}>{p.body}</div>
+              <div style={{ fontSize: 13, color: C.secondary, marginTop: 8 }}>赞 {p.like}｜评论 {p.comment}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 我的页 ============ */
+function MineScreenC({ onLogout }) {
+  return (
+    <div style={{ fontFamily: C.font }}>
+      <SheetHeaderC bg={C.cinnabar} sub="当前登录监护人" title="李明｜亲属（女儿）" />
+      <div style={{ backgroundColor: C.sheetBg, borderRadius: '32px 32px 0 0', marginTop: -22, padding: '16px 18px 20px 18px' }}>
+        <div style={{ backgroundColor: C.cardBg, border: `1px solid ${C.line}`, borderRadius: 20, padding: '4px 16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '13px 0', borderBottom: `1px solid ${C.line}` }}>
+            <span style={{ fontSize: 15, color: C.ink, fontWeight: 600 }}>绑定手机号</span>
+            <span style={{ fontSize: 14, color: C.secondary }}>138****2096</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '13px 0', borderBottom: `1px solid ${C.line}` }}>
+            <span style={{ fontSize: 15, color: C.ink, fontWeight: 600 }}>预警推送对象</span>
+            <span style={{ fontSize: 13, color: C.secondary }}>王建国、李明、社区网格员</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '13px 0', borderBottom: `1px solid ${C.line}` }}>
+            <span style={{ fontSize: 15, color: C.ink, fontWeight: 600 }}>切换账号</span>
+            <IcC d="M9.5 5.5 L15 12 L9.5 18.5" size={15} color={C.secondary} />
+          </div>
+          <button onClick={onLogout} style={{
+            width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            padding: '13px 0', backgroundColor: 'transparent', border: 'none', cursor: 'pointer', fontFamily: C.font,
+          }}>
+            <span style={{ fontSize: 15, color: C.cinnabar, fontWeight: 700 }}>退出登录</span>
+            <IcC d="M9.5 5.5 L15 12 L9.5 18.5" size={15} color={C.cinnabar} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 登录页 ============ */
+function LoginScreenC({ onLogin }) {
+  const [showPwd, setShowPwd] = useState(false);
+  return (
+    <div style={{ fontFamily: C.font, height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: C.sheetBg }}>
+      <div style={{ backgroundColor: C.cinnabar, padding: '74px 24px 44px 24px', color: '#FFFFFF' }}>
+        <div style={{ fontSize: 13, color: '#FFEAE3', fontWeight: 500 }}>多角色实时守护｜让安全始终在线</div>
+        <div style={{ fontSize: 25, fontWeight: 700, color: '#FFFFFF', marginTop: 8, lineHeight: 1.35 }}>独居老人居家安全监测系统</div>
+      </div>
+
+      <div style={{
+        backgroundColor: C.sheetBg, borderRadius: '32px 32px 0 0', marginTop: -24, flex: 1,
+        padding: '26px 24px 28px 24px', display: 'flex', flexDirection: 'column',
+      }}>
+        <div style={{ backgroundColor: C.cardBg, border: `1px solid ${C.line}`, borderRadius: 16, padding: '12px 16px' }}>
+          <div style={{ fontSize: 12, color: C.secondary, marginBottom: 4 }}>手机号码</div>
+          <input defaultValue="10000000005" style={{ width: '100%', fontSize: 16, fontWeight: 600, color: C.ink, fontFamily: C.font }} />
+        </div>
+        <div style={{
+          display: 'flex', alignItems: 'center', backgroundColor: C.cardBg,
+          border: `1px solid ${C.line}`, borderRadius: 16, marginTop: 12, padding: '12px 12px 12px 16px',
+        }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, color: C.secondary, marginBottom: 4 }}>登录密码</div>
+            <input defaultValue="12345678" type={showPwd ? 'text' : 'password'} style={{ width: '100%', fontSize: 16, color: C.ink, fontFamily: C.font }} />
+          </div>
+          <button onClick={() => setShowPwd(!showPwd)} style={{ backgroundColor: 'transparent', border: 'none', cursor: 'pointer', padding: 6 }}>
+            <IcC d="M2.5 12 C2.5 12 6 5.8 12 5.8 C18 5.8 21.5 12 21.5 12 C21.5 12 18 18.2 12 18.2 C6 18.2 2.5 12 2.5 12 Z M12 14.6 A2.6 2.6 0 1 0 12 9.4 A2.6 2.6 0 0 0 12 14.6 Z"
+              size={19} color={C.cinnabar} />
+          </button>
+        </div>
+        <div style={{ textAlign: 'right', marginTop: 10 }}>
+          <span style={{ fontSize: 14, color: C.cinnabar, fontWeight: 600 }}>忘记密码？</span>
+        </div>
+
+        <button className="login-btn" onClick={onLogin} style={{
+          width: '100%', marginTop: 24, padding: '15px 0', borderRadius: 16, border: 'none',
+          backgroundColor: C.cinnabar, color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: C.font, cursor: 'pointer',
+        }}>登录并开始实时监测</button>
+
+        <div style={{ textAlign: 'center', marginTop: 18, fontSize: 14 }}>
+          <span style={{ color: C.secondary }}>还没有账号？</span>
+          <span style={{ color: C.cinnabar, fontWeight: 700, marginLeft: 4 }}>立即注册</span>
+        </div>
+        <div style={{ textAlign: 'center', marginTop: 'auto', fontSize: 13, color: C.secondary }}>
+          登录即代表同意《用户协议》与《隐私政策》
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 单台手机状态机 ============ */
+function AppPhoneC({ initialTab, loggedOut }) {
+  const [tab, setTab] = useState(initialTab);
+  const [loggedIn, setLoggedIn] = useState(!loggedOut);
+  const [alerts, setAlerts] = useState(ALERTS_C);
+  const [alertFilter, setAlertFilter] = useState('all');
+  const [statsSeg, setStatsSeg] = useState('week');
+  const [communityFilter, setCommunityFilter] = useState('all');
+  const [modalId, setModalId] = useState(null);
+  const [notif, setNotif] = useState(CONTACTS_C.map((c) => c.on));
+
+  const pending = alerts.filter((a) => a.status === 'PENDING').length;
+  const modalAlert = alerts.find((a) => a.id === modalId) || null;
+
+  const confirmAlert = () => {
+    setAlerts(alerts.map((a) => (a.id === modalId ? { ...a, status: 'CONFIRMED' } : a)));
+    setModalId(null);
+  };
+
+  const screens = {
+    home: <HomeScreenC alerts={alerts} onGoAlert={() => setTab('alert')} onGoStats={() => setTab('stats')} onLogout={() => setLoggedIn(false)} />,
+    alert: <AlertScreenC alerts={alerts} filter={alertFilter} onFilter={setAlertFilter} onOpen={setModalId} />,
+    community: <CommunityScreenC filter={communityFilter} onFilter={setCommunityFilter} />,
+    stats: <StatsScreenC seg={statsSeg} onSeg={setStatsSeg} />,
+    device: <DeviceScreenC notif={notif} onNotif={(i) => setNotif(notif.map((v, j) => (j === i ? !v : v)))} />,
+    mine: <MineScreenC onLogout={() => setLoggedIn(false)} />,
+  };
+
+  return (
+    <PhoneShellC>
+      {!loggedIn ? (
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+          <LoginScreenC onLogin={() => { setLoggedIn(true); setTab('home'); }} />
+        </div>
+      ) : (
+        <React.Fragment>
+          <div key={tab} style={{
+            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+            overflowY: 'auto', scrollbarWidth: 'none',
+            paddingBottom: 96,
+          }}>
+            {screens[tab]}
+          </div>
+          <TabBarC active={tab} pending={pending} onChange={setTab} />
+          <AlertModalC alert={modalAlert} onClose={() => setModalId(null)} onConfirm={confirmAlert} />
+        </React.Fragment>
+      )}
+    </PhoneShellC>
+  );
+}
+
+/* ============ 展示板（丹砂左舱 + 暖纸右区双色分割画布） ============ */
+const boardC = {
+  root: {
+    width: 1680, height: 1050, backgroundColor: '#EFE6D8', position: 'relative',
+    fontFamily: C.font, overflow: 'hidden',
+  },
+  leftBand: {
+    position: 'absolute', left: 0, top: 0, bottom: 0, width: 520,
+    backgroundColor: '#8B2A17',
+  },
+  titleName: { fontSize: 34, fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.5px' },
+  titleSub: { fontSize: 14, color: '#FFEAE3', marginTop: 6 },
+  rightNote: { fontSize: 14, color: '#3E332B', textAlign: 'right', lineHeight: 1.75, fontWeight: 500 },
+  caption: {
+    display: 'inline-block', fontSize: 14, fontWeight: 700, color: '#1F1916',
+    backgroundColor: '#FFFFFF', border: '1px solid #D1C1AB', borderRadius: 999,
+    padding: '5px 14px', marginBottom: 10, fontFamily: C.font,
+  },
+};
+
+function PhoneWrapC({ id, x, y, scale, label, children }) {
+  return (
+    <div id={id} style={{
+      position: 'absolute', left: x, top: y, transform: `scale(${scale})`, transformOrigin: 'top left',
+      width: 412,
+    }}>
+      {label && <div style={boardC.caption}>{label}</div>}
+      {children}
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <div style={boardC.root}>
+      <div style={boardC.leftBand} />
+
+      <div style={{ position: 'absolute', left: 48, top: 36, width: 450 }}>
+        <div style={boardC.titleName}>独居老人居家安全监测系统</div>
+        <div style={boardC.titleSub}>方向 C 丹砂暖阁账本 —— 满版暖色顶舱 + HarmonyOS 32px 空间抽屉层叠</div>
+      </div>
+      <div style={{ position: 'absolute', right: 48, top: 38, ...boardC.rightNote }}>
+        <div>演示数据：老人王秀兰 78 岁｜监护人李明（女儿）｜中国传统色谱</div>
+        <div>全机可交互：底栏切页、预警卡开详情、登录进入</div>
+      </div>
+
+      {/* 主屏骑跨丹砂与宣纸分割线 */}
+      <PhoneWrapC id="phone-0" x={36} y={152} scale={0.86} label="">
+        <AppPhoneC initialTab="home" />
+      </PhoneWrapC>
+
+      {/* 右侧四台在宣纸区韵律排布 */}
+      <PhoneWrapC id="phone-1" x={414} y={196} scale={0.70} label="图 2 预警账本 — 丹砂色标分级">
+        <AppPhoneC initialTab="alert" />
+      </PhoneWrapC>
+      <PhoneWrapC id="phone-2" x={726} y={144} scale={0.70} label="图 3 统计周报 — 松柏绿顶舱">
+        <AppPhoneC initialTab="stats" />
+      </PhoneWrapC>
+      <PhoneWrapC id="phone-3" x={1038} y={220} scale={0.70} label="图 4 星闪设备 — 8 台传感台账">
+        <AppPhoneC initialTab="device" />
+      </PhoneWrapC>
+      <PhoneWrapC id="phone-4" x={1350} y={158} scale={0.70} label="图 5 登录时刻 — 暖阁抽屉开场">
+        <AppPhoneC initialTab="home" loggedOut />
+      </PhoneWrapC>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

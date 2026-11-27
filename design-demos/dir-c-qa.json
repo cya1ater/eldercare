@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "8953f295-98ef-4606-9920-548a538d9b4e",
+    "createdAt": "2026-11-09T09:38:53.622Z"
+  },
+  "inputs": {
+    "image": {
+      "path": "design-demos/dir-c-shot.png",
+      "sha256": "0c5c9cd1014d77fc26462cfd44057accb4f6a790a0df5669e15bb582d7cde49e"
+    },
+    "requirements": {
+      "text": "这是「静白守护」设计方向（原研哉式静白：纸白底、发丝线、极少色彩、Light 字重大字）的展示板截图，应有 1 台大手机（首页）+4 台小手机（预警/统计/设备/登录）错落排布在白底板面上。请检查：1) 五台手机是否全部渲染出完整界面（无空白屏、无截断、无乱码）；2) 大手机首页是否有「今天，有 1 件事待确认。」大字状态句、数据行、预警行、柱状图；3) 板面是否为白底编辑排版、有产品名大标题区、手机错落（非均分网格）；4) 是否存在文字重叠、元素溢出手机、明显错位；5) 中文显示是否正常；6) 整体是否符合「静白、留白、发丝线」的气质。请逐台描述看到的内容与问题。",
+      "sha256": "cdbdcf8c6a9eabe79ffad72450c5709aabe9e53c5fc9f628c1302ee1439bc1f9"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1700,
+      "height": 1050
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "页面标题",
+        "visual_evidence": "左上角显示“独居老人居家安全监测系统”的大号标题文字。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "用于展示静态文本标题，支持字体大小和粗细调整。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "手机容器/卡片",
+        "visual_evidence": "画面中错落排布的五个圆角矩形区域，模拟手机屏幕外观，包含状态栏和底部导航。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "作为垂直布局容器，承载内部所有UI元素，配合圆角和阴影模拟手机外壳。"
+          },
+          {
+            "name": "Stack",
+            "confidence": 0.8,
+            "reason": "用于实现手机屏幕之间的错落重叠效果。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "状态文本",
+        "visual_evidence": "大手机屏幕顶部显示“今天，有 1 件事待确认。”以及“早上好，李明”等问候语。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "标准的文本展示组件，用于显示动态或静态的状态信息。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "数据列表",
+        "visual_evidence": "大手机屏幕中部显示“最近活动”、“今日活动”、“室内温度”等标签与数值对应的行。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "用于展示垂直排列的键值对数据列表。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.85,
+            "reason": "列表中的每一行通常由Row组件实现左右对齐布局。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "柱状图",
+        "visual_evidence": "大手机屏幕下方显示“今日节律”的柱状图表，包含坐标轴和不同高度的柱子。",
+        "component_candidates": [
+          {
+            "name": "BarChart",
+            "confidence": 0.95,
+            "reason": "ArkUI 图表组件，专门用于绘制柱状图数据。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "预警列表项",
+        "visual_evidence": "第二台手机（预警页）中显示的“客厅长时间无活动”、“入户门夜间异常开启”等带有状态标签的条目。",
+        "component_candidates": [
+          {
+            "name": "ListItem",
+            "confidence": 0.9,
+            "reason": "用于构建列表中的单个条目，包含标题、时间和状态标签。"
+          },
+          {
+            "name": "Badge",
+            "confidence": 0.8,
+            "reason": "用于显示条目右侧的“中危”、“高危”等状态标签。"
+          }
+        ]
+      },
+      {
+        "id": "component-7",
+        "name": "输入框",
+        "visual_evidence": "最右侧手机（登录页）中包含“请输入手机号”和“密码”的输入区域。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.95,
+            "reason": "标准的单行文本输入组件，支持占位符提示。"
+          }
+        ]
+      },
+      {
+        "id": "component-8",
+        "name": "登录按钮",
+        "visual_evidence": "登录页中黑色的“登录并开始实时监测”长方形按钮。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "标准的点击交互组件，支持自定义背景色和圆角。"
+          }
+        ]
+      },
+      {
+        "id": "component-9",
+        "name": "底部导航栏",
+        "visual_evidence": "所有手机屏幕底部均存在的包含“首页”、“预警”、“社区”、“统计”、“设备”、“我的”图标的导航条。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.95,
+            "reason": "ArkUI 中用于实现底部标签页切换的标准组件，包含 TabBar 和 TabContent。"
+          }
+        ]
+      },
+      {
+        "id": "component-10",
+        "name": "设备状态列表",
+        "visual_evidence": "第四台手机（设备页）中列出的“红外人体感应”、“门窗磁感应”等设备名称及状态。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "用于展示垂直滚动的设备列表信息。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "整体界面采用极简主义设计风格，以白色为背景，使用细线（发丝线）作为分割，符合“静白守护”的设计规范。",
+      "布局上采用了非对称的错落排布方式，通过 Stack 或绝对定位实现视觉上的层次感。",
+      "字体层级分明，大标题使用大字重，辅助信息使用小字重，对比清晰。"
+    ],
+    "uncertainties": []
+  }
+}

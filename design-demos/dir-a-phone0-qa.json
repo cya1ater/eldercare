@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "8eb73c38-3358-4efd-8483-c2439b46b4ee",
+    "createdAt": "2026-11-11T17:02:13.835Z"
+  },
+  "inputs": {
+    "image": {
+      "path": "design-demos/dir-a-phone0-check.png",
+      "sha256": "6f38a0949ecca829ed477dee6fe3b5fe7d50833048fc547cd53559ab6e80c372"
+    },
+    "requirements": {
+      "text": "单台手机首页截图（约424x868）。本轮改动：底部页签栏从贴底改为悬浮圆角胶囊（距底约20px、左右留边、半透明毛玻璃+白色描边+投影）。检查：1) 悬浮胶囊是否完整渲染、圆角自然、与屏幕底边之间留有空隙（可见手势条）；2) 胶囊内六个页签图标文字是否清晰、有无被圆角裁切；3) 「她的一天」卡与胶囊是否层次分明（卡在后、胶囊在前）、无意外遮挡；4) 整页有无其他回归。只列缺陷与严重度(high/medium/low)，精简回答。",
+      "sha256": "ef2a068d979369a1db4fc767c41170a17d418b1bc337219d5504d8f2178d94e0"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 424,
+      "height": 868
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "顶部状态栏",
+        "visual_evidence": "屏幕最上方显示时间 09:58、信号强度、Wi-Fi 图标和电池电量。",
+        "component_candidates": [
+          {
+            "name": "StatusBar",
+            "confidence": 0.95,
+            "reason": "ArkUI 中用于显示系统状态信息的标准组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "页面标题与退出按钮",
+        "visual_evidence": "左上角显示问候语“早上好，李明”及日期，右上角有“退出”文字按钮。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示标题文本。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "右上角的“退出”通常实现为文本按钮。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "今日状态卡片",
+        "visual_evidence": "包含标题“今日状态”、状态标签“平稳”、折线图表、时间轴及底部三个数据胶囊（活动、温度、湿度）。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "卡片整体布局通常使用垂直容器。"
+          },
+          {
+            "name": "LineChart",
+            "confidence": 0.95,
+            "reason": "中间明显的折线图展示数据趋势。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "底部的三个数据项水平排列。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "预警通知卡片",
+        "visual_evidence": "橙色背景区域，显示“想让你知道”、“1 条预警待确认”及详情，右侧有箭头。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "内容垂直排列的容器。"
+          },
+          {
+            "name": "ListItem",
+            "confidence": 0.8,
+            "reason": "具有点击跳转意图的列表项样式。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "家中环境网格",
+        "visual_evidence": "标题“家中环境”下方有三个白色圆角卡片，分别显示烟雾燃气、门窗、紧急按钮的状态。",
+        "component_candidates": [
+          {
+            "name": "Grid",
+            "confidence": 0.9,
+            "reason": "典型的网格布局展示多个同类卡片。"
+          },
+          {
+            "name": "Card",
+            "confidence": 0.9,
+            "reason": "每个环境状态项都是一个独立的卡片组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "她的一天时间轴",
+        "visual_evidence": "标题“她的一天”，下方有时间节点（06:00, 07:00-08:00, 09:46）及对应的事件描述（起床了、晨间最活跃等）。",
+        "component_candidates": [
+          {
+            "name": "Timeline",
+            "confidence": 0.95,
+            "reason": "视觉上呈现为带有节点和连线的时间轴组件。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "若无线性时间轴组件，通常由 Row 和 Stack 组合实现。"
+          }
+        ]
+      },
+      {
+        "id": "component-7",
+        "name": "底部导航栏",
+        "visual_evidence": "屏幕底部包含六个图标及文字标签（首页、预警、社区、统计、设备、我的），当前选中“首页”。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.95,
+            "reason": "ArkUI 中实现底部多页签切换的标准组件。"
+          },
+          {
+            "name": "TabContent",
+            "confidence": 0.9,
+            "reason": "Tabs 组件内的子页面内容。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "页面整体采用浅色背景和圆角卡片设计，视觉风格柔和。",
+      "布局结构清晰，从上到下依次为状态、图表、预警、环境网格、时间轴和导航。",
+      "色彩搭配以白色、浅灰和淡青色为主，预警部分使用橙色突出。"
+    ],
+    "uncertainties": []
+  }
+}

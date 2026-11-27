@@ -1,0 +1,25 @@
+{
+  "name": "eldercare-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "独居老人居家安全监测系统后端：账号注册、身份组权限、社区、预警、华为云 IoTDA 传感器数据",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "smoke": "node scripts/smoke-test.js",
+    "check": "node --check src/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "mysql2": "^3.15.3"
+  }
+}

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>独居老人居家安全监测系统 - 全新 6 候选缩略探索板</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: #0c0f17;
+    color: #e5e9f0;
+    font-family: -apple-system, BlinkMacSystemFont, "HarmonyOS Sans SC", "PingFang SC", sans-serif;
+    padding: 32px;
+    width: 1600px;
+    height: 860px;
+    overflow: hidden;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #1f2738;
+    padding-bottom: 16px;
+  }
+  .title { font-size: 24px; font-weight: 700; color: #fff; letter-spacing: 0.5px; }
+  .subtitle { font-size: 13px; color: #8892b0; margin-top: 4px; }
+  .badge { background: #1f2d47; color: #64b5f6; font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+  
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 20px;
+    height: 700px;
+  }
+  
+  .card {
+    background: #141923;
+    border: 1px solid #232b3e;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  }
+  .card-header {
+    padding: 10px 14px;
+    background: #171d29;
+    border-bottom: 1px solid #232b3e;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card-num { font-size: 11px; font-weight: 700; color: #38bdf8; text-transform: uppercase; }
+  .card-name { font-size: 13px; font-weight: 600; color: #f1f5f9; }
+  .card-tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #26334d; color: #94a3b8; }
+  
+  .mockup-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  
+  /* 候选 1：原研哉 天青留白 */
+  .m1 {
+    width: 200px;
+    height: 270px;
+    background: #fbfcfd;
+    border-radius: 24px;
+    padding: 16px;
+    color: #1e293b;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.18);
+    border: 2px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .m1 .greet { font-size: 11px; color: #64748b; }
+  .m1 .headline { font-size: 16px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+  .m1 .wave { width: 100%; height: 70px; margin: 10px 0; }
+  .m1 .status-pill { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; font-size: 10px; padding: 4px 8px; border-radius: 999px; display: inline-block; }
+  
+  /* 候选 2：Teenage Engineering 工业监护仪 */
+  .m2 {
+    width: 200px;
+    height: 270px;
+    background: #111418;
+    border-radius: 20px;
+    padding: 14px;
+    color: #e2e8f0;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.5);
+    border: 2px solid #2d3748;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: monospace;
+  }
+  .m2 .lcd {
+    background: #080a0c;
+    border: 1px solid #ff5722;
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: inset 0 0 8px rgba(255,87,34,0.3);
+  }
+  .m2 .lcd-title { font-size: 9px; color: #a0aec0; letter-spacing: 1px; }
+  .m2 .lcd-digits { font-size: 24px; font-weight: 700; color: #ff5722; }
+  .m2 .grid-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .m2 .key { background: #1e2530; border-bottom: 2px solid #000; border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 9px; color: #cbd5e1; }
+  
+  /* 候选 3：Things 3 原生精修 */
+  .m3 {
+    width: 200px;
+    height: 270px;
+    background: #ffffff;
+    border-radius: 24px;
+    padding: 16px;
+    color: #1c1c1e;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.2);
+    border: 2px solid #e5e5ea;
+    display: flex;
+    flex-direction: column;
+  }
+  .m3 .title { font-size: 18px; font-weight: 800; color: #000; margin-bottom: 8px; }
+  .m3 .task-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 0.5px solid #f2f2f7; }
+  .m3 .chk { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #007aff; }
+  .m3 .task-txt { font-size: 11px; font-weight: 500; color: #2c2c2e; }
+  
+  /* 候选 4：Oura 暗夜座舱 */
+  .m4 {
+    width: 200px;
+    height: 270px;
+    background: #090b10;
+    border-radius: 24px;
+    padding: 16px;
+    color: #fff;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.6);
+    border: 1px solid #1e293b;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .m4 .ring-wrap { position: relative; width: 100px; height: 100px; margin-top: 10px; }
+  .m4 .ring-val { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: #38bdf8; }
+  
+  /* 候选 5：Andy Works 3D 触感拟物 */
+  .m5 {
+    width: 200px;
+    height: 270px;
+    background: #fdf6ec;
+    border-radius: 26px;
+    padding: 14px;
+    color: #262626;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.2);
+    border: 2px solid #faecc5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .m5 .fat-card {
+    background: #ffb703;
+    border-radius: 18px;
+    padding: 14px;
+    color: #023047;
+    box-shadow: 0 8px 0 #fb8500, 0 12px 20px rgba(251,133,0,0.3);
+  }
+  .m5 .fat-btn {
+    background: #8ecae6;
+    border-radius: 14px;
+    padding: 10px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #023047;
+    box-shadow: 0 5px 0 #219ebc;
+  }
+  
+  /* 候选 6：田中一光 几何平面 */
+  .m6 {
+    width: 200px;
+    height: 270px;
+    background: #f3efe9;
+    border-radius: 24px;
+    padding: 16px;
+    color: #1a1a1a;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.25);
+    border: 2px solid #dcd3c5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .m6 .geo-shape {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: #d9381e;
+    top: -20px;
+    right: -30px;
+    opacity: 0.9;
+  }
+  .m6 .geo-bar {
+    position: absolute;
+    width: 20px;
+    height: 180px;
+    background: #1e293b;
+    top: 50px;
+    left: 20px;
+  }
+  .m6 .content-layer { position: relative; z-index: 2; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="title">独居老人居家安全监测系统 · 全新 6 候选缩略探索板</div>
+      <div class="subtitle">遵循 HarmonyOS 7 官方空间美学 (API 23+) · 彻底拒绝 AI 平庸卡片感 · 探索 6 种迥异视觉灵魂</div>
+    </div>
+    <div class="badge">Huashu-Design 3-Direction Gate</div>
+  </div>
+
+  <div class="grid">
+    <!-- 候选 1 (入选完整版 A) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-num">#01 最佳设计师 A</span>
+        <span class="card-name">原研哉「极简无为·天青留白」</span>
+        <span class="card-tag">入选完整版</span>
+      </div>
+      <div class="mockup-wrap">
+        <div class="m1">
+          <div>
+            <div class="greet">11月11日 · 王秀兰 78岁</div>
+            <div class="headline">家中静好<br/>母亲活动节律安稳</div>
+            <span class="status-pill" style="margin-top: 8px;">安居指数 94 优</span>
+          </div>
+          <svg class="wave" viewBox="0 0 100 40">
+            <path d="M0,30 Q25,10 50,25 T100,15" fill="none" stroke="#0ea5e9" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <div style="font-size: 10px; color: #64748b;">今日起居 18 次 · 睡眠 8.5 小时</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 候选 2 (入选完整版 B) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-num">#02 最佳设计师 B</span>
+        <span class="card-name">星闪网关「工业控制台」硬核安全站</span>
+        <span class="card-tag">入选完整版</span>
+      </div>
+      <div class="mockup-wrap">
+        <div class="m2">
+          <div style="display: flex; justify-content: space-between; font-size: 9px; color: #ff5722;">
+            <span>NEARLINK HUB // 01</span>
+            <span>ONLINE</span>
+          </div>
+          <div class="lcd">
+            <div class="lcd-title">ACTIVE PULSE / 24H</div>
+            <div class="lcd-digits">18<span style="font-size: 12px; margin-left: 4px;">HZ</span></div>
+          </div>
+          <div class="grid-keys">
+            <div class="key">PIR-01<br/><span style="color:#4ade80;">OK</span></div>
+            <div class="key">DOOR<br/><span style="color:#4ade80;">CLOSED</span></div>
+            <div class="key">GAS<br/><span style="color:#4ade80;">SAFE</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 候选 3 (入选完整版 C) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-num">#03 官方美学标杆</span>
+        <span class="card-name">HarmonyOS 7「空间晶体·流光多维舱」</span>
+        <span class="card-tag">入选完整版</span>
+      </div>
+      <div class="mockup-wrap" style="background: radial-gradient(circle, #1a237e 0%, #0a0e1a 100%);">
+        <div class="m3" style="background: rgba(255,255,255,0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.8);">
+          <div class="title" style="color: #0f172a;">守护日常</div>
+          <div class="task-row">
+            <div class="chk" style="background: #0ea5e9; border: none;"></div>
+            <div class="task-txt">晨间活动确认 07:15</div>
+          </div>
+          <div class="task-row">
+            <div class="chk" style="background: #10b981; border: none;"></div>
+            <div class="task-txt">厨房门磁关闭正常</div>
+          </div>
+          <div class="task-row">
+            <div class="chk" style="border-color: #f59e0b;"></div>
+            <div class="task-txt">午间小憩安睡中</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 候选 4 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-num">#04 现实参照 B</span>
+        <span class="card-name">Oura Ring × Halide 深空夜航</span>
+        <span class="card-tag">备选</span>
+      </div>
+      <div class="mockup-wrap">
+        <div class="m4">
+          <div style="font-size: 11px; color: #94a3b8;">NIGHT WATCH COCKPIT</div>
+          <div class="ring-wrap">
+            <svg viewBox="0 0 100 100" width="100" height="100">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#1e293b" stroke-width="8"/>
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#38bdf8" stroke-width="8" stroke-dasharray="210 264" stroke-linecap="round"/>
+            </svg>
+            <div class="ring-val">92<span style="font-size: 9px; color: #94a3b8;">SCORE</span></div>
+          </div>
+          <div style="font-size: 10px; color: #38bdf8;">点光源受光边缘 · 睡眠与离床监控</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 候选 5 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-num">#05 秒数轮盘</span>
+        <span class="card-name">Andy Works 玩味触感 3D 拟物</span>
+        <span class="card-tag">备选</span>
+      </div>
+      <div class="mockup-wrap">
+        <div class="m5">
+          <div class="fat-card">
+            <div style="font-size: 11px; font-weight: 700;">妈妈今天超棒</div>
+            <div style="font-size: 22px; font-weight: 900; margin-top: 4px;">步数达标</div>
+          </div>
+          <div class="fat-btn">一键视频连线</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 候选 6 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-num">#06 艺术东方</span>
+        <span class="card-name">田中一光「几何平面构成」</span>
+        <span class="card-tag">备选</span>
+      </div>
+      <div class="mockup-wrap">
+        <div class="m6">
+          <div class="geo-shape"></div>
+          <div class="geo-bar"></div>
+          <div class="content-layer">
+            <div style="font-size: 18px; font-weight: 900; color: #d9381e; margin-bottom: 4px;">安</div>
+            <div style="font-size: 12px; font-weight: 700; color: #1e293b;">二十四时起居图</div>
+            <div style="font-size: 10px; color: #64748b; margin-top: 60px;">红日·曜黑·纯净几何</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

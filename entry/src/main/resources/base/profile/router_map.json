@@ -1,0 +1,29 @@
+{
+  "routerMap": [
+    {
+      "name": "LoginPage",
+      "pageSourceFile": "src/main/ets/pages/LoginPage.ets",
+      "buildFunction": "LoginPageBuilder"
+    },
+    {
+      "name": "RegisterPage",
+      "pageSourceFile": "src/main/ets/pages/RegisterPage.ets",
+      "buildFunction": "RegisterPageBuilder"
+    },
+    {
+      "name": "AlertDetail",
+      "pageSourceFile": "src/main/ets/pages/AlertDetailPage.ets",
+      "buildFunction": "AlertDetailBuilder"
+    },
+    {
+      "name": "ReportDetail",
+      "pageSourceFile": "src/main/ets/pages/ReportDetailPage.ets",
+      "buildFunction": "ReportDetailBuilder"
+    },
+    {
+      "name": "EditProfile",
+      "pageSourceFile": "src/main/ets/pages/EditProfilePage.ets",
+      "buildFunction": "EditProfileBuilder"
+    }
+  ]
+}
